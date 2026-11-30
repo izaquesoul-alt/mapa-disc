@@ -304,6 +304,61 @@ window.MAPA_DATA = {
       };
     },
     order: function (d) { return ["D", "I", "S", "C"].sort(function (a, b) { return d[b] - d[a]; }); },
+    corte: 50,
+    /* PERFIS COMBINADOS — todo fator acima de 50 pontos compõe o perfil.
+       Chave na ordem D-I-S-C (ex.: "DI", "SC"); a exibição segue a ordem dos pontos.
+       D×S e I×C são opostos no modelo: DS e IC são raros; triplas, mais ainda. */
+    combos: {
+      DI: { nome: "Dominante-Influente", essencia: "Força com carisma. Você une decisão rápida com poder de persuasão: lidera pela iniciativa e arrasta as pessoas pelo entusiasmo.",
+        forcas: ["Iniciativa e coragem para começar", "Persuasão e presença", "Velocidade para agir e mobilizar pessoas"],
+        riscos: ["Impulsividade: decide e fala antes de ouvir", "Pouca paciência com detalhes e rotina", "Pode prometer muito e delegar o acompanhamento"],
+        pressao: "Sob pressão, tende a ficar impaciente, falar mais alto e assumir tudo para fazer do próprio jeito.",
+        ambiente: "Rende mais com desafios, metas ousadas, visibilidade e liberdade para agir: vendas, liderança, empreendedorismo, palco.",
+        comunicar: "Com você, funciona ser direto e animado: vá ao ponto, mostre o desafio e dê espaço para você decidir.",
+        cresce: "Cresce quando desacelera para ouvir, se cerca de pessoas detalhistas e termina o que começa." },
+      DC: { nome: "{g:Dominante-Analítico|Dominante-Analítica|Dominante-Analítico}", essencia: "Força com precisão. Você une foco em resultado com exigência de qualidade: decide com firmeza, mas baseado em lógica e padrões altos.",
+        forcas: ["Alto padrão de entrega", "Decisão baseada em fatos", "Visão estratégica e capacidade de resolver problemas complexos"],
+        riscos: ["Crítica dura, consigo e com os outros", "Pode passar uma imagem fria e distante", "Perfeccionismo com pressa: cobra rápido e cobra perfeito"],
+        pressao: "Sob pressão, tende a controlar tudo, criticar e se isolar para resolver do seu jeito.",
+        ambiente: "Rende mais com autonomia, metas claras, problemas complexos e autoridade técnica: gestão, engenharia, finanças, estratégia.",
+        comunicar: "Com você, funciona chegar com dados, objetividade e competência; enrolação e improviso tiram a sua paciência.",
+        cresce: "Cresce quando reconhece o esforço das pessoas, e não só o resultado, e aceita o 'bom o suficiente' quando o prazo pede." },
+      IS: { nome: "Influente-Estável", essencia: "Calor humano. Você une simpatia com lealdade: conecta pessoas, cria clima bom e é presença constante para quem ama.",
+        forcas: ["Empatia e escuta", "Relações duradouras", "Clima positivo e trabalho em equipe"],
+        riscos: ["Dificuldade de dizer não e de confrontar", "Evita conflitos necessários", "Pode priorizar agradar em vez de decidir"],
+        pressao: "Sob pressão, tende a ceder, buscar aprovação e engolir o que sente para manter a paz.",
+        ambiente: "Rende mais em ambientes acolhedores, com pessoas, colaboração e reconhecimento: atendimento, educação, saúde, RH, comunidade.",
+        comunicar: "Com você, funciona ser gentil, pessoal e paciente; cobranças duras e ambientes frios te esgotam.",
+        cresce: "Cresce quando aprende que dizer não também é cuidar, e que conflito bem conduzido fortalece as relações." },
+      SC: { nome: "{g:Estável-Analítico|Estável-Analítica|Estável-Analítico}", essencia: "Constância com qualidade. Você une paciência com precisão: entrega com consistência, segue processos e é a pessoa em quem se pode confiar.",
+        forcas: ["Confiabilidade e constância", "Organização, método e atenção aos detalhes", "Calma e prudência nas decisões"],
+        riscos: ["Resistência a mudanças e ao improviso", "Demora para decidir e para se expor", "Autocrítica e medo de errar"],
+        pressao: "Sob pressão, tende a se fechar, adiar decisões e se cobrar em silêncio.",
+        ambiente: "Rende mais com rotina previsível, regras claras, tempo para fazer bem feito e pouca exposição: administração, qualidade, finanças, tecnologia, pesquisa.",
+        comunicar: "Com você, funciona avisar com antecedência, explicar o porquê e dar tempo para pensar; mudanças bruscas te desestabilizam.",
+        cresce: "Cresce quando se arrisca um pouco mais, se posiciona e aceita começar antes de ter tudo pronto." },
+      DS: { nome: "Dominante-Estável", essencia: "Combinação rara: firmeza com paciência. Você sabe decidir com firmeza quando precisa e constante no dia a dia, alternando entre impulso e cautela.",
+        forcas: ["Firmeza com lealdade", "Persistência", "Liderança protetora"],
+        riscos: ["Conflito interno entre agir rápido e preservar a estabilidade", "Pode parecer imprevisível para os outros"],
+        pressao: "Sob pressão, pode oscilar entre impor e recuar.",
+        ambiente: "Rende mais onde há metas claras e equipes estáveis para cuidar.",
+        comunicar: "Com você, funciona ser claro sobre o objetivo e respeitar o seu ritmo de decisão.",
+        cresce: "Cresce quando percebe em que situações cada lado seu ajuda mais e escolhe com consciência." },
+      IC: { nome: "{g:Influente-Analítico|Influente-Analítica|Influente-Analítico}", essencia: "Combinação rara: comunicação com precisão. Você une sociabilidade com exigência de qualidade, transitando entre o entusiasmo e o detalhe.",
+        forcas: ["Comunica ideias complexas com clareza", "Criatividade com critério", "Persuasão baseada em argumentos"],
+        riscos: ["Conflito interno entre espontaneidade e perfeccionismo", "Pode se cobrar por não ser sempre os dois"],
+        pressao: "Sob pressão, pode oscilar entre dispersar e travar por excesso de análise.",
+        ambiente: "Rende mais ensinando, apresentando e vendendo soluções técnicas.",
+        comunicar: "Com você, funciona unir conversa leve com conteúdo bem fundamentado.",
+        cresce: "Cresce quando aceita que pode ser ter leveza e rigor ao mesmo tempo, sem culpa." },
+      MULTI: { nome: "Perfil amplo", essencia: "Três ou mais fatores acima de 50: você transita por diferentes estilos conforme a situação. É versátil, mas pode sentir que não tem um 'jeito próprio' definido.",
+        forcas: ["Versatilidade", "Adaptação a pessoas e contextos diferentes"],
+        riscos: ["Dificuldade de saber o que realmente prefere", "Cansaço por se adaptar o tempo todo"],
+        pressao: "Sob pressão, o estilo predominante (o de maior pontuação) tende a aparecer mais.",
+        ambiente: "Rende mais em funções que pedem jogo de cintura e contato com públicos diferentes.",
+        comunicar: "Com você, funciona perguntar o que precisa naquele momento, porque depende do contexto.",
+        cresce: "Cresce quando descobre quais estilos usa por escolha e quais usa por pressão. É um ótimo ponto para a devolutiva." }
+    },
     styles: {
       D: { name: "Dominância", label: "Dominante", color: "#C0566B", eixo: "Ativo + foco em resultado",
         text: "{g:Você é movido a desafio|Você é movida a desafio|O que te move é o desafio}. Decide rápido, vai direto ao ponto e não tem medo de assumir o comando.",
@@ -334,7 +389,10 @@ window.MAPA_DATA = {
 
   profileSummary: function (ctx) {
     var DISC = window.MAPA_DATA.disc, d = DISC.compute(ctx.scores), o = DISC.order(d);
-    var combo = (d[o[0]] - d[o[1]] <= 8) ? o[0] + o[1] : o[0];
+    // REGRA (Izaque, analista de perfil): todo fator DISC ACIMA de 50 pontos entra no perfil,
+    // do mais alto para o mais baixo (ex.: D 58 + I 53 → "DI"). Se nenhum passar de 50, vale o mais alto.
+    var acima = o.filter(function (k) { return d[k] > (DISC.corte || 50); });
+    var combo = (acima.length ? acima : [o[0]]).join("");
     var nomes = combo.split("").map(function (k) { return DISC.styles[k].label; }).join("-");
     var emo = ctx.scales.filter(function (s) { return s.group === "emocional"; })
       .sort(function (a, b) { return ctx.scores[b.id] - ctx.scores[a.id]; });
@@ -345,7 +403,10 @@ window.MAPA_DATA = {
     else t += " As suas emoções estão, no geral, sob controle: uma base excelente para crescer.";
     t += " " + st.cresce;
     var short = "perfil DISC " + combo + " (" + nomes + ")" + (temPressao ? ", com " + pressao.name.toLowerCase() + " em " + Math.round(ctx.scores[pressao.id]) + "%" : "");
-    return { title: "Perfil " + combo + " · " + nomes, text: t, short: short, disc: d, discOrder: o, combo: combo };
+    // devolutiva do perfil combinado (2+ fatores acima de 50)
+    var chave = combo.split("").sort(function (a, b) { return "DISC".indexOf(a) - "DISC".indexOf(b); }).join("");
+    var comb = combo.length >= 2 ? (DISC.combos[chave] || DISC.combos.MULTI) : null;
+    return { title: "Perfil " + combo + " · " + nomes, text: t, short: short, disc: d, discOrder: o, combo: combo, comboInfo: comb, comboKey: chave };
   },
 
   disclaimer: "O Mapa DISC é uma ferramenta de autoconhecimento. O perfil DISC é calculado a partir de itens do International Personality Item Pool (IPIP, domínio público) pelos eixos do circumplexo interpessoal (McCrae & Costa, 1989), junto com o modelo dos Cinco Grandes Fatores (Mini-IPIP, Donnellan et al., 2006) e as facetas emocionais do IPIP-NEO. Não é teste psicológico, avaliação psicológica nem diagnóstico, e não substitui o acompanhamento de psicólogo ou psiquiatra. As faixas são provisórias, sem normas brasileiras publicadas. Se você está em sofrimento intenso, procure um profissional de saúde ou ligue 188 (CVV, gratuito, 24h).",

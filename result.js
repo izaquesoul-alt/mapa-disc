@@ -121,23 +121,42 @@
 
   /* Resumo + DISC. `saved` (opcional) = {disc, combo, perfil} vindos da API, usados como reserva
      quando os escores salvos estão incompletos. */
+  /* Perfil combinado (regra do Izaque): todo fator acima de DISC.corte (50) entra, do maior para o menor;
+     se nenhum passar, vale o mais alto. comboInfo = textos de D.disc.combos (chave na ordem D-I-S-C). */
+  function corte() { return (D.disc && num(D.disc.corte)) ? D.disc.corte : 50; }
+  function comboFrom(d) { var o = D.disc.order(d), up = o.filter(function (k) { return d[k] > corte(); }); return (up.length ? up : [o[0]]).join(""); }
+  function comboKeyOf(combo) { return String(combo || "").split("").sort(function (a, b) { return "DISC".indexOf(a) - "DISC".indexOf(b); }).join(""); }
+  function comboInfoOf(combo) {
+    var cs = D.disc && D.disc.combos; if (!cs || String(combo || "").length < 2) return null;
+    return cs[comboKeyOf(combo)] || cs.MULTI || null;
+  }
+  function comboNames(combo) { return String(combo || "").split("").map(function (k) { return ((D.disc && D.disc.styles[k]) || {}).label || k; }).join("-"); }
+
   function summarize(ctx, saved) {
     var sum = (typeof D.profileSummary === "function" ? safe(function () { return D.profileSummary(ctx); }) : null) || defaultSummary(ctx);
     // resultado salvo: o DISC gravado é a referência (selo, gráfico e card sempre batem com o que a pessoa viu)
     if (D.disc && saved && discOk(saved.disc)) {
       sum.disc = saved.disc; sum.discOrder = D.disc.order(saved.disc);
-      if (saved.combo) sum.combo = saved.combo;
+      if (saved.combo && /^[DISC]{1,4}$/.test(saved.combo) && saved.combo !== sum.combo) {
+        // resultado antigo: mantém o combo gravado (selo, card e textos batem com o que a pessoa viu)
+        var nw = sum.combo, a = nw + " (" + comboNames(nw) + ")", b = saved.combo + " (" + comboNames(saved.combo) + ")";
+        if (nw) { sum.text = String(sum.text || "").split(a).join(b); sum.short = String(sum.short || "").split(a).join(b); }
+        sum.combo = saved.combo;
+        sum.comboInfo = comboInfoOf(saved.combo); sum.comboKey = comboKeyOf(saved.combo);
+      }
     }
     if (D.disc && !discOk(sum.disc)) {
       var d = saved && discOk(saved.disc) ? saved.disc : safe(function () { return D.disc.compute(ctx.scores); });
       if (discOk(d)) {
         var o = D.disc.order(d);
         sum.disc = d; sum.discOrder = o;
-        sum.combo = (saved && saved.combo) || ((d[o[0]] - d[o[1]] <= 8) ? o[0] + o[1] : o[0]);
+        sum.combo = (saved && saved.combo) || comboFrom(d);
+        sum.comboInfo = comboInfoOf(sum.combo); sum.comboKey = comboKeyOf(sum.combo);
       } else { sum.disc = null; }
     }
     if (saved && saved.perfil && /NaN|undefined/.test(sum.short || "")) sum.short = saved.perfil;
     if (/NaN|undefined/.test(sum.text || "")) sum.text = defaultSummary(ctx).text;
+    if (sum.combo && sum.comboInfo === undefined) { sum.comboInfo = comboInfoOf(sum.combo); sum.comboKey = comboKeyOf(sum.combo); }
     return sum;
   }
 
@@ -292,7 +311,7 @@
   }
 
   /* ---------- Gráficos ---------- */
-  function discSVG(d, o) {
+  function discSVG(d, o, combo) {
     var cx = 180, cy = 175, R = 130, S = D.disc.styles;
     var quad = { D: [180, 270], I: [270, 360], S: [0, 90], C: [90, 180] };
     var rad = function (a) { return a * Math.PI / 180; };
@@ -305,13 +324,17 @@
       '<line class="axis" x1="' + cx + '" y1="' + (cy - R - 8) + '" x2="' + cx + '" y2="' + (cy + R + 8) + '"/>';
     ["D", "I", "S", "C"].forEach(function (k, i) {
       var a = quad[k], r = R * Math.max(0.18, 0.95 * d[k] / mx), a0 = p(a[0], r), a1 = p(a[1], r);
-      var main = k === o[0];
-      s += '<path class="wedge" style="animation-delay:' + (0.15 + i * 0.12) + 's" fill="' + esc(S[k].color) + '" fill-opacity="' + (main ? 0.85 : 0.45) +
+      var main = combo ? combo.indexOf(k) >= 0 : k === o[0]; // fatores do perfil (acima de 50) em destaque
+      s += '<path class="wedge' + (main ? " on" : "") + '" style="animation-delay:' + (0.15 + i * 0.12) + 's" fill="' + esc(S[k].color) + '" fill-opacity="' + (main ? 0.88 : 0.28) +
         '" d="M' + cx + "," + cy + " L" + a0.join(",") + " A" + r + "," + r + " 0 0 1 " + a1.join(",") + ' Z"/>';
       var lp = p((a[0] + a[1]) / 2, R + 4), lx = lp[0] + (lp[0] < cx ? -6 : 6);
       s += '<text class="q-k" text-anchor="' + (lp[0] < cx ? "end" : "start") + '" x="' + lx + '" y="' + (lp[1] + (lp[1] < cy ? -2 : 18)) + '" fill="' + esc(S[k].color) + '">' + k +
         '<tspan class="q-v" dx="5">' + Math.round(d[k]) + "</tspan></text>";
     });
+    // referência: 50 pontos (corte do perfil)
+    var r50 = Math.min(R, R * 0.95 * corte() / mx);
+    s += '<circle class="ref50" cx="' + cx + '" cy="' + cy + '" r="' + r50.toFixed(1) + '"/>' +
+      '<text class="ref50-t" x="' + (cx + r50 * 0.71 + 4).toFixed(1) + '" y="' + (cy - r50 * 0.71 - 4).toFixed(1) + '">' + corte() + "</text>";
     var vx = ((d.I + d.S) - (d.D + d.C)) / mx, vy = ((d.D + d.I) - (d.S + d.C)) / mx, vl = Math.sqrt(vx * vx + vy * vy), sc = vl > 1 ? 1 / vl : 1;
     var px = cx + vx * sc * R * 0.8, py = cy - vy * sc * R * 0.8;
     s += '<circle class="disc-pt" cx="' + px + '" cy="' + py + '" r="7"/>';
@@ -398,11 +421,11 @@
         '<div class="disc-seal" style="--c:' + esc(st.color || "#C9A45C") + '"><span class="seal-k">' + esc(combo) + '</span><span class="seal-n">' + esc(comboName) + "</span></div>" +
         '<div class="summary">' + richText(sum.text || "") + "</div>" + actionsHTML(o.link) + "</header>" + (o.invite ? inviteHTML() : "");
       h += '<div class="grid grid-2">' +
-        '<section class="card"><div class="eyebrow">Seu mapa DISC</div><h2>Como você age</h2><p class="lead">Quanto maior a área, mais presente o estilo. O ponto dourado mostra para onde o seu jeito tende.</p>' +
-        '<div class="radar-wrap">' + discSVG(d, od) + "</div>" +
+        '<section class="card"><div class="eyebrow">Seu mapa DISC</div><h2>Como você age</h2><p class="lead">Quanto maior a área, mais presente o estilo. Os fatores acima da linha de ' + corte() + ' pontos formam o seu perfil. O ponto dourado mostra para onde o seu jeito tende.</p>' +
+        '<div class="radar-wrap">' + discSVG(d, od, combo) + "</div>" +
         '<ul class="disc-legend">' + ["D", "I", "S", "C"].map(function (k) {
           var s = D.disc.styles[k] || {};
-          return '<li style="--c:' + esc(s.color || "#2FB38A") + '"><b>' + k + "</b><span>" + esc(s.name || k) + "</span><em>" + Math.round(d[k]) + "</em></li>";
+          return '<li class="' + (combo.indexOf(k) >= 0 ? "on" : "off") + '" style="--c:' + esc(s.color || "#2FB38A") + '"><b>' + k + "</b><span>" + esc(s.name || k) + "</span><em>" + Math.round(d[k]) + "</em></li>";
         }).join("") + "</ul></section>" +
         '<section class="card style-card" style="--c:' + esc(st.color || "#2FB38A") + '"><div class="eyebrow">Seu estilo principal</div>' +
         "<h2>" + esc(od[0]) + " · " + esc(st.name || "") + '</h2><p class="lead">' + esc(st.eixo || "") + "</p>" +
@@ -412,6 +435,17 @@
         (st.pressao ? '<div class="style-note"><span>Sob pressão</span>' + esc(st.pressao) + "</div>" : "") +
         (st.cresce ? '<div class="style-note grow"><span>Como você cresce</span>' + esc(st.cresce) + "</div>" : "") +
         "</section></div>";
+      var ci = sum.comboInfo;
+      if (ci) {
+        var li = function (xs, cls) { return '<ul class="ticks' + (cls || "") + '">' + arr(xs).map(function (x) { return "<li>" + richText(G(x)) + "</li>"; }).join("") + "</ul>"; };
+        var note = function (lab, t, cls) { return t ? '<div class="style-note' + (cls || "") + '"><span>' + esc(lab) + "</span>" + richText(G(t)) + "</div>" : ""; };
+        h += '<section class="card combo-card" style="--c:' + esc(st.color || "#C9A45C") + '"><div class="eyebrow">Perfil ' + esc(combo) + "</div>" +
+          "<h2>Seu perfil combinado: " + esc(G(ci.nome || comboName)) + "</h2>" +
+          (ci.essencia ? '<p class="style-text">' + richText(G(ci.essencia)) + "</p>" : "") +
+          '<div class="style-cols"><div><h3>Forças da combinação</h3>' + li(ci.forcas) + "</div><div><h3>Pontos de atenção</h3>" + li(ci.riscos, " warn") + "</div></div>" +
+          note("Sob pressão", ci.pressao) + note("Onde você rende mais", ci.ambiente, " info") + note("Como se comunicar com você", ci.comunicar, " info") + note("Como você cresce", ci.cresce, " grow") +
+          "</section>";
+      }
       h += '<div class="layer-title"><div class="eyebrow">Camada de aprofundamento</div><h2>Por baixo do seu <em>DISC</em></h2><p>A sua personalidade e as suas emoções explicam por que o seu perfil se manifesta do jeito que se manifesta.</p></div>';
     } else {
       h += '<header class="res-hero"><div class="eyebrow">Resultado</div>' +

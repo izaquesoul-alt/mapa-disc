@@ -95,10 +95,46 @@
   /* ---------- Renderização do chat ---------- */
   var log = $("log"), composer = $("composer"), cursor = 0, busy = false;
 
-  function scrollDown() { requestAnimationFrame(function () { log.scrollTop = log.scrollHeight; }); }
+  /* ---------- Rolagem automática ----------
+     Sempre leva a última mensagem para logo acima dos botões. Se a pessoa rolar para cima de propósito
+     (dedo/roda do mouse), não força enquanto ela lê; volta a rolar na próxima resposta (force). */
+  var IN_APP = /Instagram|FBAN|FBAV/i.test(navigator.userAgent || "");
+  var userAway = false, lastGesture = 0;
+  function distBottom() { return log.scrollHeight - log.clientHeight - log.scrollTop; }
+  ["touchstart", "touchmove", "wheel", "pointerdown"].forEach(function (ev) {
+    log.addEventListener(ev, function () { lastGesture = Date.now(); }, { passive: true });
+  });
+  log.addEventListener("scroll", function () {
+    var d = distBottom();
+    if (d < 40) userAway = false;
+    else if (Date.now() - lastGesture < 1200 && d > 120) userAway = true;
+  }, { passive: true });
+  function scrollDown(force) {
+    if (force) userAway = false;
+    if (userAway) return;
+    requestAnimationFrame(function () {
+      if (userAway) return;
+      var top = log.scrollHeight;
+      if (REDUCED || IN_APP || typeof log.scrollTo !== "function") log.scrollTop = top; // sem smooth no navegador interno
+      else { try { log.scrollTo({ top: top, behavior: "smooth" }); } catch (e) { log.scrollTop = top; } }
+    });
+  }
+  // a área do log muda de altura quando os botões aparecem/somem ou o teclado abre: mantém o fim à vista
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!userAway) log.scrollTop = log.scrollHeight; }).observe(log);
+
+  /* Altura real da tela (navegador interno do Instagram/Facebook e teclado aberto). */
+  function fitViewport() {
+    var vv = window.visualViewport, h = vv ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+    document.documentElement.style.setProperty("--app-top", Math.round(vv ? vv.offsetTop : 0) + "px");
+  }
+  fitViewport();
+  window.addEventListener("resize", fitViewport);
+  window.addEventListener("orientationchange", function () { setTimeout(fitViewport, 300); });
+  if (window.visualViewport) { visualViewport.addEventListener("resize", fitViewport); visualViewport.addEventListener("scroll", fitViewport); }
   function addBubble(cls, html, instant) {
     var b = el("div", "bubble " + cls + (instant ? " instant" : ""), html);
-    log.appendChild(b); scrollDown(); return b;
+    log.appendChild(b); scrollDown(/(^| )me( |$)/.test(cls)); return b;
   }
   function addDivider(sec, instant) {
     var total = (D.sections || []).length;
@@ -141,7 +177,7 @@
     var pct = qs.length ? Math.round(answered / qs.length * 100) : 0;
     $("progress-bar").style.width = pct + "%";
     $("progress").setAttribute("aria-valuenow", pct);
-    $("prog-count").textContent = answered + " de " + qs.length;
+    $("prog-count").textContent = "Pergunta " + Math.min(answered + 1, qs.length) + " de " + qs.length;
     var sec = null, S = F.steps;
     for (var i = Math.min(cursor, S.length - 1); i >= 0; i--) { if (S[i].type === "q") { sec = sectionById[S[i].q.section]; break; } if (S[i].type === "section") { sec = S[i].sec; break; } }
     $("prog-section").textContent = F.label || (sec ? sec.title : "Início");
@@ -228,7 +264,7 @@
           if (busy) return;
           busy = true; b.classList.add("sel");
           state.g = o[0]; setG(); save(); track("gender", { g: o[0] });
-          setTimeout(function () { composer.hidden = true; addBubble("me", esc(o[1])); cursor++; advance(); }, 140);
+          setTimeout(function () { composer.hidden = true; addBubble("me", esc(o[1])); cursor++; advance(); }, 170);
         });
         gb.appendChild(b);
       });
@@ -236,15 +272,17 @@
     } else if (st.type === "offer") {
       var ob = el("div", "offer-box");
       ob.innerHTML = '<button type="button" class="btn btn-gold btn-block" data-go>' + esc(OFFER.cta) + '</button><button type="button" class="linkish" data-now>' + esc(OFFER.skip) + "</button>";
-      var pick = function (choice, label) {
+      var pick = function (choice, label, btn) {
         if (busy) return;
-        busy = true; state.offer = choice; save(); track(choice === "continue" ? "valores_offer_continue" : "valores_offer_now");
-        composer.hidden = true; addBubble("me", esc(label));
-        if (choice === "continue") { F = flow2; cursor = 0; busy = false; return advance(); }
-        cursor++; advance();
+        busy = true; btn.classList.add("sel"); state.offer = choice; save(); track(choice === "continue" ? "valores_offer_continue" : "valores_offer_now");
+        setTimeout(function () {
+          composer.hidden = true; addBubble("me", esc(label));
+          if (choice === "continue") { F = flow2; cursor = 0; busy = false; return advance(); }
+          cursor++; advance();
+        }, 170);
       };
-      ob.querySelector("[data-go]").addEventListener("click", function () { pick("continue", OFFER.cta); });
-      ob.querySelector("[data-now]").addEventListener("click", function () { pick("now", OFFER.skip); });
+      ob.querySelector("[data-go]").addEventListener("click", function () { pick("continue", OFFER.cta, this); });
+      ob.querySelector("[data-now]").addEventListener("click", function () { pick("now", OFFER.skip, this); });
       composer.appendChild(ob); scrollDown();
     } else if (st.type === "q") {
       var box = el("div", "likert" + (F.likert.length === 6 ? " likert6" : ""));
@@ -262,7 +300,7 @@
             composer.hidden = true;
             addBubble("me", esc(label));
             cursor++; advance();
-          }, 140);
+          }, 170);
         });
         box.appendChild(b);
       });
