@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu resultado · Mapa DISC</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060D0A">
+<link rel="preload" href="fonts/Montserrat-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/InstrumentSerif-Italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230C3B2E' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='32' fill='%23E4C47F'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+<main id="result" class="screen active" aria-label="Resultado do Mapa DISC">
+  <div class="page-msg" id="msg"><div class="spinner" aria-hidden="true"></div><p>Carregando o resultado…</p></div>
+</main>
+<script src="data.js?v=8"></script>
+<script src="result.js?v=8"></script>
+<script>
+(function () {
+  var MR = window.MapaResult, root = document.getElementById("result");
+  var id = new URLSearchParams(location.search).get("id") || "";
+  function fail(title, text) {
+    root.innerHTML = '<div class="page-msg"><div class="eyebrow">Mapa DISC</div><h1>' + MR.esc(title) + "</h1><p>" + MR.esc(text) +
+      '</p><p style="margin-top:22px"><a class="btn btn-gold" href="./">Fazer o meu Mapa DISC</a></p></div>';
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("Link incompleto", "Este link de resultado não está completo. Confira se ele foi copiado inteiro.");
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+  fetch(MR.API + "?id=" + encodeURIComponent(id), { signal: ctrl ? ctrl.signal : undefined })
+    .then(function (r) {
+      clearTimeout(timer);
+      if (r.status === 404) throw { nf: true };
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function (x) {
+      if (!x || !x.scores) throw { nf: true };
+      document.title = "Mapa DISC · " + (x.nome || "Resultado");
+      MR.mount(root, {
+        nome: x.nome || "", scores: x.scores, bands: x.bands, date: x.created_at,
+        saved: { disc: x.disc, combo: x.combo, perfil: x.perfil },
+        link: MR.resultUrl(id),
+        footerHTML: '<a href="./">Fazer o meu Mapa DISC</a><a href="privacidade.html">Privacidade</a>'
+      });
+    })
+    .catch(function (e) {
+      if (e && e.nf) fail("Resultado não encontrado", "Este resultado não existe mais ou foi apagado (os resultados ficam guardados por até 12 meses).");
+      else fail("Não deu para carregar", "Verifique a sua conexão e tente de novo em instantes.");
+    });
+})();
+</script>
+</body>
+</html>
