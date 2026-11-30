@@ -126,10 +126,129 @@
     return { ctx: ctx, sum: sum };
   }
 
+  /* ---------- Parte 2 · Valores motivadores (textos em valores.js) ----------
+     Formato (igual ao da API): {<valor>: {nivel 0-100, rel, pontos 10-70, faixa "alto"|"medio"|"baixo"}} */
+  var V = window.VALORES_DATA || null;
+  var FAIXA = { alto: "Alto", medio: "Médio", baixo: "Baixo" };
+  function faixaKey(f) { f = String(f || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); return FAIXA[f] ? f : "medio"; }
+  function valoresCompute(answers) {
+    if (!V) return null;
+    var th = V.thresholds || { high: 0.4, low: -0.4, flatSd: 0.2 };
+    var sums = {}, counts = {};
+    (V.questions || []).forEach(function (q) {
+      var a = answers && answers[q.id]; if (!num(a)) return;
+      sums[q.value] = (sums[q.value] || 0) + a; counts[q.value] = (counts[q.value] || 0) + 1;
+    });
+    var m = {}, ids = (V.values || []).map(function (v) { return v.id; }).filter(function (id) { return counts[id]; });
+    if (!ids.length) return null;
+    ids.forEach(function (id) { m[id] = sums[id] / counts[id]; });
+    var tot = 0, n = 0;
+    ids.forEach(function (id) { tot += sums[id]; n += counts[id]; });
+    var mean = tot / n, out = {};
+    ids.forEach(function (id) {
+      var rel = m[id] - mean;
+      out[id] = {
+        nivel: Math.round((m[id] - 1) / 5 * 100),
+        rel: Math.round(rel * 100) / 100,
+        pontos: Math.max(10, Math.min(70, Math.round(40 + 25 * rel))),
+        faixa: rel >= th.high - 1e-9 ? "alto" : rel <= th.low + 1e-9 ? "baixo" : "medio"
+      };
+    });
+    return out;
+  }
+  /* Lista ordenada + leitura (top 2, mais baixo, "tudo igual") a partir do formato acima. */
+  function valoresRead(vals) {
+    if (!V || !vals || typeof vals !== "object") return null;
+    var list = (V.values || []).filter(function (v) { return vals[v.id] && num(vals[v.id].nivel); }).map(function (v, i) {
+      var x = vals[v.id];
+      return { id: v.id, name: v.name, motor: v.motor, color: v.color, i: i, nivel: Math.max(0, Math.min(100, x.nivel)), rel: num(x.rel) ? x.rel : 0,
+        pontos: num(x.pontos) ? Math.round(x.pontos) : 40, faixa: faixaKey(x.faixa) };
+    });
+    if (!list.length) return null;
+    // desvio-padrão entre os valores (média dos rel ≈ 0 → sd = raiz da média de rel²)
+    var sd = Math.sqrt(list.reduce(function (a, x) { return a + x.rel * x.rel; }, 0) / list.length);
+    var complete = list.length === (V.values || []).length;
+    var flat = complete && sd < ((V.thresholds && V.thresholds.flatSd) || 0.2); // registro parcial: sem aviso de "tudo igual"
+
+    var sorted = list.slice().sort(function (a, b) { return (b.nivel - a.nivel) || (b.rel - a.rel) || (a.i - b.i); });
+    var meanNivel = list.reduce(function (a, x) { return a + x.nivel; }, 0) / list.length;
+    return { list: flat ? list : sorted, top: flat ? [] : sorted.slice(0, 2), low: flat || sorted.length < 3 ? null : sorted[sorted.length - 1],
+      flat: flat, meanNivel: meanNivel, complete: complete };
+  }
+  function valoresTopNames(vals) {
+    var r = valoresRead(vals);
+    return r && r.top.length === 2 ? r.top[0].name + " e " + r.top[1].name : "";
+  }
+
+  function valoresSVG(rd) {
+    var W = 360, rowH = 52, top = 22, H = top + rd.list.length * rowH + 6;
+    var s = '<svg class="val-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Níveis dos valores motivadores: ' +
+      rd.list.map(function (x) { return esc(x.name) + " " + x.nivel + " (" + x.pontos + " pontos, " + FAIXA[x.faixa] + ")"; }).join(", ") + '">';
+    var rx = Math.round(rd.meanNivel / 100 * W * 10) / 10;
+    rd.list.forEach(function (x, i) {
+      var y = top + i * rowH, bw = Math.max(4, x.nivel / 100 * W);
+      var bx = W - 52; // selo da faixa (direita)
+      s += '<text class="vc-name" x="0" y="' + (y + 13) + '">' + esc(x.name) + ' <tspan class="vc-motor">(' + esc(x.motor) + ")</tspan></text>";
+      s += '<text class="vc-pts" x="' + (bx - 8) + '" y="' + (y + 13) + '" text-anchor="end">' + x.pontos + '<tspan class="vc-pts-u"> pts</tspan></text>';
+      s += '<rect class="vc-badge vc-' + x.faixa + '" x="' + bx + '" y="' + (y) + '" width="52" height="18" rx="9" style="--c:' + esc(x.color) + '"/>' +
+        '<text class="vc-badge-t vc-' + x.faixa + '" x="' + (bx + 26) + '" y="' + (y + 12.5) + '" text-anchor="middle" style="--c:' + esc(x.color) + '">' + FAIXA[x.faixa] + "</text>";
+      s += '<rect class="vc-track" x="0" y="' + (y + 22) + '" width="' + W + '" height="14" rx="7"/>';
+      s += '<rect class="vc-bar" style="animation-delay:' + (0.2 + i * 0.08) + 's" x="0" y="' + (y + 22) + '" width="' + bw.toFixed(1) + '" height="14" rx="7" fill="' + esc(x.color) + '"/>';
+    });
+    s += '<line class="vc-ref" x1="' + rx + '" y1="' + (top - 4) + '" x2="' + rx + '" y2="' + (H - 4) + '"/>' +
+      '<text class="vc-ref-t" x="' + rx + '" y="10" text-anchor="' + (rx > W - 60 ? "end" : rx < 60 ? "start" : "middle") + '">média · 40</text>';
+    return s + "</svg>";
+  }
+
+  /* Seção completa de valores (gráfico + cards + aviso). discMain = estilo principal do DISC. */
+  function valoresHTML(vals, discMain) {
+    var rd = valoresRead(vals); if (!rd) return "";
+    var R = V.results || {};
+    var h = '<section class="val-sec" id="valores">' +
+      '<div class="layer-title"><div class="eyebrow">Parte 2 · Valores motivadores</div><h2>O que <em>te move</em></h2>' +
+      "<p>O DISC mostra como você age. Os valores mostram por que você age.</p></div>" +
+      '<section class="card val-card"><div class="eyebrow">Seus valores</div><h2>Níveis de motivação</h2>' +
+      '<p class="lead">Barra = nível de cada valor (0 a 100). À direita, os pontos no formato clássico (média 40) e a faixa. A linha tracejada marca a sua média.</p>' +
+      valoresSVG(rd) + "</section>";
+    if (rd.flat) {
+      h += '<div class="tiles val-tiles"><article class="tile impact"><div class="tag">Leitura</div><p>' + richText(V.flatMessage || "") + "</p></article></div>";
+    } else {
+      var tiles = rd.top.map(function (x, i) {
+        var r = R[x.id] || {};
+        return '<article class="tile strong val-tile" style="--c:' + esc(x.color) + '"><div class="tag">' + (i ? "2º valor" : "Valor que mais te move") + "</div>" +
+          "<h3>" + esc(x.name) + " · " + esc(x.motor) + "</h3><p>" + richText(r.high || "") + "</p>" +
+          (r.carreira ? '<p class="val-sub"><b>Na carreira:</b> ' + richText(r.carreira) + "</p>" : "") +
+          (r.risco ? '<p class="val-sub"><b>Ponto de atenção:</b> ' + richText(r.risco) + "</p>" : "") + "</article>";
+      });
+      if (rd.low) {
+        var rl = R[rd.low.id] || {};
+        tiles.push('<article class="tile weak val-tile" style="--c:' + esc(rd.low.color) + '"><div class="tag">Valor que menos te move</div><h3>' + esc(rd.low.name) + " · " + esc(rd.low.motor) + "</h3><p>" + richText(rl.low || "") + "</p></article>");
+      }
+      h += '<div class="tiles val-tiles">' + tiles.join("") + "</div>";
+      var cross = discMain && V.discCross && V.discCross[discMain] && rd.top[0] && V.discCross[discMain][rd.top[0].id];
+      if (cross) {
+        var ds = (D.disc && D.disc.styles && D.disc.styles[discMain]) || {};
+        h += '<section class="card val-cross" style="--c:' + esc(ds.color || "#C9A45C") + '"><div class="eyebrow">Seu DISC × seus valores</div>' +
+          "<h2>" + esc(discMain) + " × " + esc(rd.top[0].name) + '</h2><p class="style-text">' + richText(cross) + "</p></section>";
+      }
+    }
+    if (V.disclaimer) h += '<p class="disclaimer">' + ICON.info + "<span>" + esc(V.disclaimer) + "</span></p>";
+    return h + "</section>";
+  }
+  function inviteHTML() {
+    if (!V || !V.invite) return "";
+    var iv = V.invite;
+    return '<section class="val-invite no-print" id="val-invite"><div class="eyebrow">Parte 2 · opcional</div><h2>' + esc(iv.title || "") + "</h2>" +
+      "<p>" + richText(iv.text || "") + "</p>" +
+      '<button type="button" class="btn btn-gold btn-block" data-val-start>' + esc(iv.cta || "Começar") + "</button>" +
+      '<button type="button" class="linkish" data-val-skip>' + esc(iv.skip || "Agora não") + "</button></section>";
+  }
+
   /* ---------- WhatsApp ---------- */
-  function waHref(nome, short, link) {
+  function waHref(nome, short, link, valTop) {
     var t = String(D.whatsapp && D.whatsapp.text || "Oi! Sou {nome}. Meu perfil: {perfil}")
       .replace(/\{nome\}/g, nome || "").replace(/\{perfil\}/g, short || "");
+    if (valTop) t += " Valores que mais me movem: " + valTop + ".";
     if (link) t = /\{link\}/.test(t) ? t.replace(/\{link\}/g, link) : t + " Meu resultado: " + link;
     else t = t.replace(/\s*\{link\}/g, "");
     var n = String(D.whatsapp && D.whatsapp.number || "").replace(/\D/g, "");
@@ -241,7 +360,7 @@
       h += '<header class="res-hero"><div class="eyebrow">Mapa DISC · ' + esc(nome) + "</div>" +
         "<h1>" + esc(D.disc.title || "Seu perfil DISC") + "</h1>" +
         '<div class="disc-seal" style="--c:' + esc(st.color || "#C9A45C") + '"><span class="seal-k">' + esc(combo) + '</span><span class="seal-n">' + esc(comboName) + "</span></div>" +
-        '<div class="summary">' + richText(sum.text || "") + "</div>" + actionsHTML(o.link) + "</header>";
+        '<div class="summary">' + richText(sum.text || "") + "</div>" + actionsHTML(o.link) + "</header>" + (o.invite ? inviteHTML() : "");
       h += '<div class="grid grid-2">' +
         '<section class="card"><div class="eyebrow">Seu mapa DISC</div><h2>Como você age</h2><p class="lead">Quanto maior a área, mais presente o estilo. O ponto dourado mostra para onde o seu jeito tende.</p>' +
         '<div class="radar-wrap">' + discSVG(d, od) + "</div>" +
@@ -261,7 +380,7 @@
     } else {
       h += '<header class="res-hero"><div class="eyebrow">Resultado</div>' +
         "<h1>" + esc(nome) + ", este é o <em>seu mapa</em>.</h1>" +
-        '<div class="summary">' + richText(sum.text || "") + "</div>" + actionsHTML(o.link) + "</header>";
+        '<div class="summary">' + richText(sum.text || "") + "</div>" + actionsHTML(o.link) + "</header>" + (o.invite ? inviteHTML() : "");
     }
 
     h += '<div class="grid grid-2">';
@@ -286,7 +405,9 @@
     if (weakTiles.length) h += '<div class="tiles-block"><div class="section-title"><span class="ic ic-weak">' + ICON.alert + '</span><h2>Pontos que pedem cuidado</h2></div><div class="tiles">' + weakTiles.join("") + "</div></div>";
     if (impactTiles.length) h += '<div class="tiles-block"><div class="section-title"><span class="ic ic-impact">' + ICON.wave + '</span><h2>O que isso pode impactar na sua vida</h2></div><div class="tiles">' + impactTiles.join("") + "</div></div>";
 
-    var wa = waHref(nome, sum.short, o.link);
+    if (o.valores) h += valoresHTML(o.valores, sum.disc ? (sum.discOrder || D.disc.order(sum.disc))[0] : null);
+
+    var wa = waHref(nome, sum.short, o.link, valoresTopNames(o.valores));
     h += '<section class="cta-box"><div class="eyebrow">Próximo passo</div><h2>Isso é só o mapa. <span class="gold"><em>O caminho</em></span> a gente faz junto.</h2>' +
       "<p>" + esc(o.ctaText || "Me chama no WhatsApp com o seu resultado, e eu te mostro o que fazer a partir dele.") + "</p>" +
       '<a class="btn btn-gold btn-block no-print" data-wa href="' + esc(wa) + '" target="_blank" rel="noopener">' + ICON.wa + esc(D.cta || "Compreenda mais a si mesma") + "</a>" +
@@ -331,12 +452,14 @@
     [].forEach.call(root.querySelectorAll("[data-print]"), function (b) { b.onclick = function () { if (o.onPrint) o.onPrint(); window.print(); }; });
     [].forEach.call(root.querySelectorAll("[data-copy-link]"), function (b) { b.onclick = function () { copyText(b.getAttribute("data-copy-link"), b); }; });
     [].forEach.call(root.querySelectorAll("[data-wa]"), function (a) { a.addEventListener("click", function () { if (o.onWhatsApp) o.onWhatsApp(); }); });
+    [].forEach.call(root.querySelectorAll("[data-val-start]"), function (b) { b.onclick = function () { if (o.onValoresStart) o.onValoresStart(); }; });
+    [].forEach.call(root.querySelectorAll("[data-val-skip]"), function (b) { b.onclick = function () { var c = root.querySelector("#val-invite"); if (c) c.remove(); if (o.onValoresSkip) o.onValoresSkip(); }; });
   }
   /* Depois do POST: troca o link do WhatsApp e, no app do Instagram, mostra "Copiar link". */
   function attachLink(root, o, link) {
     o.link = link;
     var r = compute(o);
-    [].forEach.call(root.querySelectorAll("[data-wa]"), function (a) { a.href = waHref(o.nome, r.sum.short, link); });
+    [].forEach.call(root.querySelectorAll("[data-wa]"), function (a) { a.href = waHref(o.nome, r.sum.short, link, valoresTopNames(o.valores)); });
     var box = root.querySelector(".pdf-box");
     if (box) { var tmp = document.createElement("div"); tmp.innerHTML = actionsHTML(link); box.parentNode.replaceChild(tmp.firstChild, box); wire(root, o); }
   }
@@ -345,6 +468,7 @@
     API: API, SITE: SITE, LIKERT: LIKERT,
     esc: esc, isInApp: isInApp, fmtDate: fmtDate, resultUrl: resultUrl,
     scoreAnswers: scoreAnswers, compute: compute, waHref: waHref,
-    html: html, mount: mount, attachLink: attachLink, setPrintMeta: setPrintMeta
+    html: html, mount: mount, attachLink: attachLink, setPrintMeta: setPrintMeta,
+    VALORES: V, valoresCompute: valoresCompute, valoresRead: valoresRead, valoresTopNames: valoresTopNames, valoresHTML: valoresHTML
   };
 })();

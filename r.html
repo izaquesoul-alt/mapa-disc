@@ -10,14 +10,15 @@
 <link rel="preload" href="fonts/Montserrat-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/InstrumentSerif-Italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230C3B2E' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='32' fill='%23E4C47F'%3EM%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <main id="result" class="screen active" aria-label="Resultado do Mapa DISC">
   <div class="page-msg" id="msg"><div class="spinner" aria-hidden="true"></div><p>Carregando o resultado…</p></div>
 </main>
-<script src="data.js?v=9"></script>
-<script src="result.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="valores.js?v=10"></script>
+<script src="result.js?v=10"></script>
 <script>
 (function () {
   var MR = window.MapaResult, root = document.getElementById("result");
@@ -42,6 +43,7 @@
       MR.mount(root, {
         nome: x.nome || "", scores: x.scores, bands: x.bands, date: x.created_at,
         saved: { disc: x.disc, combo: x.combo, perfil: x.perfil },
+        valores: x.valores || null,
         link: MR.resultUrl(id),
         footerHTML: '<a href="./">Fazer o meu Mapa DISC</a><a href="privacidade.html">Privacidade</a>'
       });

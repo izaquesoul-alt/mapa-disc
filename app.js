@@ -57,8 +57,22 @@
   arr(D.outro).forEach(function (t) { steps.push({ type: "msg", text: t }); });
   steps.push({ type: "end" });
 
+  /* Fluxos do chat: F = fluxo atual. flow1 = Mapa DISC; flow2 = Parte 2 (valores.js), opcional. */
+  var flow1 = { steps: steps, questions: questions, likert: LIKERT, ans: function () { return state.answers; }, end: function (a) { finish(a); } };
+  var V = window.VALORES_DATA, flow2 = null;
+  function valState() { if (!state.val || typeof state.val !== "object") state.val = { answers: {}, done: false }; if (!state.val.answers) state.val.answers = {}; return state.val; }
+  if (V && V.questions && V.questions.length) {
+    var s2 = [];
+    arr(V.intro).forEach(function (t) { s2.push({ type: "msg", text: t }); });
+    V.questions.forEach(function (q, i) { s2.push({ type: "q", q: q, n: i + 1 }); });
+    arr(V.outro).forEach(function (t) { s2.push({ type: "msg", text: t }); });
+    s2.push({ type: "end" });
+    flow2 = { steps: s2, questions: V.questions, likert: V.likert || LIKERT, ans: function () { return valState().answers; }, end: function (a) { finishValores(a); }, label: "Parte 2 · Valores" };
+  }
+  var F = flow1;
+
   function isPending(st) {
-    return (st.type === "name" && !state.name) || (st.type === "q" && state.answers[st.q.id] == null);
+    return (st.type === "name" && !state.name) || (st.type === "q" && F.ans()[st.q.id] == null);
   }
 
   /* ---------- Renderização do chat ---------- */
@@ -94,25 +108,26 @@
     else if (st.type === "name") addBubble("me", esc(state.name), true);
     else if (st.type === "q") {
       addBubble("izq q", esc(st.q.text), true);
-      addBubble("me", esc(LIKERT[state.answers[st.q.id] - 1]), true);
+      addBubble("me", esc(F.likert[F.ans()[st.q.id] - 1]), true);
     }
   }
 
   function updateProgress(st) {
-    var answered = questions.filter(function (q) { return state.answers[q.id] != null; }).length;
-    var pct = questions.length ? Math.round(answered / questions.length * 100) : 0;
+    var qs = F.questions, A = F.ans();
+    var answered = qs.filter(function (q) { return A[q.id] != null; }).length;
+    var pct = qs.length ? Math.round(answered / qs.length * 100) : 0;
     $("progress-bar").style.width = pct + "%";
     $("progress").setAttribute("aria-valuenow", pct);
-    $("prog-count").textContent = answered + " de " + questions.length;
-    var sec = null;
-    for (var i = Math.min(cursor, steps.length - 1); i >= 0; i--) { if (steps[i].type === "q") { sec = sectionById[steps[i].q.section]; break; } if (steps[i].type === "section") { sec = steps[i].sec; break; } }
-    $("prog-section").textContent = sec ? sec.title : "Início";
+    $("prog-count").textContent = answered + " de " + qs.length;
+    var sec = null, S = F.steps;
+    for (var i = Math.min(cursor, S.length - 1); i >= 0; i--) { if (S[i].type === "q") { sec = sectionById[S[i].q.section]; break; } if (S[i].type === "section") { sec = S[i].sec; break; } }
+    $("prog-section").textContent = F.label || (sec ? sec.title : "Início");
     $("btn-back").disabled = busy || lastAnsweredIndex() < 0;
   }
   function lastAnsweredIndex() {
     for (var i = cursor - 1; i >= 0; i--) {
-      var s = steps[i];
-      if ((s.type === "q" && state.answers[s.q.id] != null) || (s.type === "name" && state.name)) return i;
+      var s = F.steps[i];
+      if ((s.type === "q" && F.ans()[s.q.id] != null) || (s.type === "name" && state.name)) return i;
     }
     return -1;
   }
@@ -120,9 +135,9 @@
   /* Reconstrói o histórico sem animação até o primeiro passo pendente. */
   function rebuild() {
     log.innerHTML = ""; composer.hidden = true; composer.innerHTML = "";
-    for (cursor = 0; cursor < steps.length; cursor++) {
-      var st = steps[cursor];
-      if (st.type === "end") return finish();
+    for (cursor = 0; cursor < F.steps.length; cursor++) {
+      var st = F.steps[cursor];
+      if (st.type === "end") return F.end();
       if (isPending(st)) {
         if (st.type === "q") addBubble("izq q", esc(st.q.text), true);
         prompt(st);
@@ -138,9 +153,9 @@
   function advance() {
     busy = true; updateProgress();
     var loop = function () {
-      if (cursor >= steps.length) return;
-      var st = steps[cursor];
-      if (st.type === "end") { busy = false; return finish(true); }
+      if (cursor >= F.steps.length) return;
+      var st = F.steps[cursor];
+      if (st.type === "end") { busy = false; return F.end(true); }
       if (st.type === "section") { addDivider(st.sec); cursor++; return wait(350).then(loop); }
       if (st.type === "msg") { return izaqueSays(fill(st.text)).then(function () { cursor++; return loop(); }); }
       if (isPending(st)) {
@@ -173,16 +188,17 @@
       composer.appendChild(f);
       setTimeout(function () { var i = $("name-input"); if (i) i.focus(); }, 50);
     } else if (st.type === "q") {
-      var box = el("div", "likert");
+      var box = el("div", "likert" + (F.likert.length === 6 ? " likert6" : ""));
       box.setAttribute("role", "group"); box.setAttribute("aria-label", "Quanto essa frase combina com você?");
-      LIKERT.forEach(function (label, i) {
+      var A = F.ans();
+      F.likert.forEach(function (label, i) {
         var b = el("button", null, '<span class="dot" aria-hidden="true"></span><span>' + esc(label) + "</span>");
         b.type = "button"; b.dataset.v = i + 1;
         b.addEventListener("click", function () {
           if (busy) return;
           busy = true; b.classList.add("sel");
-          state.answers[st.q.id] = i + 1; save();
-          if (st.n === 1) track("first_answer");
+          A[st.q.id] = i + 1; save();
+          if (st.n === 1) track(F === flow1 ? "first_answer" : "valores_first_answer");
           setTimeout(function () {
             composer.hidden = true;
             addBubble("me", esc(label));
@@ -198,8 +214,8 @@
   $("btn-back").addEventListener("click", function () {
     if (busy) return;
     var i = lastAnsweredIndex(); if (i < 0) return;
-    var st = steps[i];
-    if (st.type === "q") delete state.answers[st.q.id]; else state.name = "";
+    var st = F.steps[i];
+    if (st.type === "q") delete F.ans()[st.q.id]; else state.name = "";
     save(); rebuild();
   });
 
@@ -218,7 +234,12 @@
   }
 
   function renderResult() {
+    var vs = valState();
     resultOpts = {
+      valores: vs.done ? MR.valoresCompute(vs.answers) : null,
+      invite: !!flow2 && !vs.done,
+      onValoresStart: openValores,
+      onValoresSkip: function () { track("valores_skip"); },
       nome: state.name, answers: state.answers, date: state.doneAt,
       link: state.resultId ? MR.resultUrl(state.resultId) : null,
       footerHTML: '<button class="linkish" id="btn-redo">Refazer o mapa</button><button class="linkish" id="btn-erase">Apagar meus dados deste aparelho</button><a href="privacidade.html">Privacidade</a>',
@@ -232,6 +253,41 @@
     });
     $("btn-erase").addEventListener("click", function () { wipe(); location.reload(); });
     if (state.share && !state.resultId) sendResult(r);
+    else postValores();
+    return r;
+  }
+
+  /* ---------- Parte 2 · Valores motivadores ---------- */
+  function openValores() {
+    if (!flow2) return;
+    F = flow2; track("valores_start");
+    show("chat"); log.innerHTML = ""; composer.hidden = true; busy = false;
+    if (Object.keys(valState().answers).length) return rebuild();
+    cursor = 0; advance();
+  }
+  function finishValores(animated) {
+    var vs = valState();
+    vs.done = true; if (!vs.doneAt) vs.doneAt = new Date().toISOString();
+    save(); composer.hidden = true; updateProgress(); track("valores_completed");
+    var go = function () {
+      F = flow1; renderResult(); show("result");
+      var sec = document.getElementById("valores");
+      if (sec) setTimeout(function () { sec.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); }, 60);
+    };
+    if (animated) setTimeout(go, REDUCED ? 200 : 1300); else go();
+  }
+  /* POST dos valores: só com a devolutiva marcada e o id já salvo. 6 s, sem travar a tela. */
+  var valSending = false;
+  function postValores() {
+    var vs = valState();
+    if (!state.share || !state.resultId || !vs.done || vs.posted || valSending || !window.fetch) return;
+    var vals = MR.valoresCompute(vs.answers); if (!vals) return;
+    valSending = true;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: state.resultId, valores: vals, answers_valores: vs.answers }), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { clearTimeout(timer); valSending = false; if (!res.ok) throw new Error("HTTP " + res.status); vs.posted = true; save(); track("valores_saved"); })
+      .catch(function (e) { clearTimeout(timer); valSending = false; console.warn("[Mapa] valores não foram salvos:", e && e.message || e); });
   }
 
   /* POST só com o consentimento opcional marcado. Não trava a tela: timeout de 6 s;
@@ -255,6 +311,7 @@
         state.resultId = j.id; save();
         if (resultOpts) MR.attachLink($("result"), resultOpts, MR.resultUrl(j.id));
         track("result_saved");
+        postValores();
       })
       .catch(function (e) { clearTimeout(timer); sending = false; console.warn("[Mapa] resultado não foi salvo:", e && e.message || e); });
   }
@@ -267,9 +324,9 @@
   })();
 
   /* ---------- Boas-vindas ---------- */
-  function openChat() { show("chat"); log.innerHTML = ""; cursor = 0; busy = false; rebuild(); }
+  function openChat() { F = flow1; show("chat"); log.innerHTML = ""; cursor = 0; busy = false; rebuild(); }
   function openChatAnimated() {
-    show("chat"); log.innerHTML = ""; composer.hidden = true;
+    F = flow1; show("chat"); log.innerHTML = ""; composer.hidden = true;
     // reconstrói o que já existe; se nada foi respondido, anima a intro
     var anything = state.name || Object.keys(state.answers).length;
     if (anything) return rebuild();
