@@ -62,20 +62,20 @@ window.MAPA_DATA = {
   scales: [
     // ---- Big Five (Mini-IPIP) ----
     { id: "extroversao", name: "Extroversão", group: "big5", color: "#E0A74A", polarity: "neutral",
-      descLow: "mais reservada, que recarrega a energia no silêncio",
-      descHigh: "expansiva, que ganha energia com as pessoas" },
+      descLow: "{g:mais reservado|mais reservada|com mais reserva}, que recarrega a energia no silêncio",
+      descHigh: "{g:expansivo|expansiva|com expansividade}, que ganha energia com as pessoas" },
     { id: "amabilidade", name: "Amabilidade", group: "big5", color: "#2FB38A", polarity: "positive",
-      descLow: "direta e objetiva, que prioriza a razão",
-      descHigh: "acolhedora, que sente e cuida das pessoas" },
+      descLow: "{g:direto e objetivo|direta e objetiva|com franqueza e objetividade}, que prioriza a razão",
+      descHigh: "{g:acolhedor|acolhedora|com acolhimento}, que sente e cuida das pessoas" },
     { id: "conscienciosidade", name: "Conscienciosidade", group: "big5", color: "#C9A24B", polarity: "positive",
-      descLow: "flexível e espontânea, que funciona por impulso",
-      descHigh: "organizada e responsável, que entrega o que promete" },
+      descLow: "{g:flexível e espontâneo|flexível e espontânea|com flexibilidade e espontaneidade}, que funciona por impulso",
+      descHigh: "{g:organizado e responsável|organizada e responsável|com organização e responsabilidade}, que entrega o que promete" },
     { id: "estabilidade", name: "Equilíbrio emocional", group: "big5", color: "#5FA8D3", polarity: "positive",
-      descLow: "intensa, que sente tudo com muita força",
-      descHigh: "serena, que se mantém de pé quando a vida balança" },
+      descLow: "{g:intenso|intensa|com intensidade}, que sente tudo com muita força",
+      descHigh: "{g:sereno|serena|com serenidade}, que se mantém de pé quando a vida balança" },
     { id: "abertura", name: "Abertura e imaginação", group: "big5", color: "#B07CC6", polarity: "neutral",
-      descLow: "prática e concreta, com os pés no chão",
-      descHigh: "criativa, curiosa e cheia de ideias" },
+      descLow: "{g:prático e concreto|prática e concreta|com praticidade}, com os pés no chão",
+      descHigh: "{g:criativo, curioso e cheio de ideias|criativa, curiosa e cheia de ideias|com criatividade, curiosidade e muitas ideias}" },
 
     // ---- Apoio ao DISC (faceta Assertividade, IPIP-NEO E3) — não aparece no radar ----
     { id: "assertividade", name: "Assertividade", group: "apoio", color: "#C0566B", polarity: "positive",
@@ -83,13 +83,13 @@ window.MAPA_DATA = {
 
     // ---- Dimensões emocionais (facetas de Neuroticismo, IPIP-NEO) ----
     { id: "ansiedade", name: "Ansiedade", group: "emocional", color: "#E0A74A", polarity: "negative",
-      descLow: "tranquila diante do futuro", descHigh: "preocupada com o que pode dar errado" },
+      descLow: "{g:tranquilo|tranquila|com tranquilidade} diante do futuro", descHigh: "{g:preocupado|preocupada|com preocupação} com o que pode dar errado" },
     { id: "irritabilidade", name: "Irritabilidade", group: "emocional", color: "#D9785F", polarity: "negative",
       descLow: "paciente", descHigh: "de pavio curto" },
     { id: "desanimo", name: "Desânimo e autocrítica", group: "emocional", color: "#8C7AB8", polarity: "negative",
-      descLow: "em paz consigo mesma", descHigh: "dura consigo mesma" },
+      descLow: "em paz consigo", descHigh: "com cobrança dura sobre si" },
     { id: "inseguranca", name: "Insegurança", group: "emocional", color: "#5FA8D3", polarity: "negative",
-      descLow: "segura para se posicionar", descHigh: "com medo de errar e de se expor" },
+      descLow: "com segurança para se posicionar", descHigh: "com medo de errar e de se expor" },
     { id: "sobrecarga", name: "Sobrecarga emocional", group: "emocional", color: "#C0566B", polarity: "negative",
       descLow: "firme sob pressão", descHigh: "que sente as emoções tomarem conta" }
   ],
