@@ -331,6 +331,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .likert.likert6 { grid-template-columns: repeat(6, 1fr); }
   .likert.likert6 button { min-height: 92px; }
 }
+.offer-box { display: grid; gap: 6px; justify-items: center; animation: pop .3s both; }
+.offer-box .btn { min-height: 56px; font-size: 16px; }
+.offer-box .linkish { font-size: 13.5px; padding: 8px 12px; }
 .val-invite { max-width: 640px; margin: 0 auto 30px; padding: 24px 20px 16px; border-radius: 22px; text-align: center; border: 1px solid var(--gold); background: radial-gradient(130% 120% at 50% 0%, rgba(201, 164, 92, .16), rgba(14, 31, 25, .9)); animation: pop .4s both; }
 .val-invite h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; margin: 8px 0 10px; }
 .val-invite p { color: var(--muted); margin: 0 0 18px; font-size: 15.5px; }

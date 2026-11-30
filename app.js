@@ -54,6 +54,7 @@
     }
     steps.push({ type: "q", q: q, n: i + 1 });
   });
+  if (window.VALORES_DATA) steps.push({ type: "offer" }); // Parte 2 como continuação natural
   arr(D.outro).forEach(function (t) { steps.push({ type: "msg", text: t }); });
   steps.push({ type: "end" });
 
@@ -71,8 +72,15 @@
   }
   var F = flow1;
 
+  var OFFER = (V && V.offer) || {
+    text: "Falta só uma parte para o seu Mapa ficar completo, {nome}: os seus <b>valores motivadores</b>, aquilo que te move por dentro. São 24 frases, uns 3 minutos.",
+    cta: "Continuar ➜", skip: "Ver meu resultado agora"
+  };
+  function offerActive() { return !!flow2 && !valState().done; }
+
   function isPending(st) {
-    return (st.type === "name" && !state.name) || (st.type === "q" && F.ans()[st.q.id] == null);
+    return (st.type === "name" && !state.name) || (st.type === "q" && F.ans()[st.q.id] == null) ||
+      (st.type === "offer" && offerActive() && !state.offer);
   }
 
   /* ---------- Renderização do chat ---------- */
@@ -106,6 +114,11 @@
     if (st.type === "msg") addBubble("izq", fill(st.text), true);
     else if (st.type === "section") addDivider(st.sec, true);
     else if (st.type === "name") addBubble("me", esc(state.name), true);
+    else if (st.type === "offer") {
+      if (!state.offer) return;
+      addBubble("izq", fill(OFFER.text), true);
+      addBubble("me", esc(state.offer === "continue" ? OFFER.cta : OFFER.skip), true);
+    }
     else if (st.type === "q") {
       addBubble("izq q", esc(st.q.text), true);
       addBubble("me", esc(F.likert[F.ans()[st.q.id] - 1]), true);
@@ -135,11 +148,18 @@
   /* Reconstrói o histórico sem animação até o primeiro passo pendente. */
   function rebuild() {
     log.innerHTML = ""; composer.hidden = true; composer.innerHTML = "";
+    rebuildLoop();
+  }
+  function rebuildLoop() {
     for (cursor = 0; cursor < F.steps.length; cursor++) {
       var st = F.steps[cursor];
       if (st.type === "end") return F.end();
+      if (st.type === "offer" && F === flow1 && state.offer === "continue" && offerActive()) {
+        renderPast(st); F = flow2; return rebuildLoop(); // continua na Parte 2, no mesmo histórico
+      }
       if (isPending(st)) {
         if (st.type === "q") addBubble("izq q", esc(st.q.text), true);
+        if (st.type === "offer") addBubble("izq", fill(OFFER.text), true);
         prompt(st);
         log.style.scrollBehavior = "auto";
         requestAnimationFrame(function () { log.scrollTop = log.scrollHeight; log.style.scrollBehavior = ""; });
@@ -158,6 +178,8 @@
       if (st.type === "end") { busy = false; return F.end(true); }
       if (st.type === "section") { addDivider(st.sec); cursor++; return wait(350).then(loop); }
       if (st.type === "msg") { return izaqueSays(fill(st.text)).then(function () { cursor++; return loop(); }); }
+      if (st.type === "offer" && isPending(st)) { return izaqueSays(fill(OFFER.text)).then(function () { busy = false; prompt(st); }); }
+      if (st.type === "offer") { cursor++; return loop(); }
       if (isPending(st)) {
         if (st.type === "q") return izaqueSays(esc(st.q.text), "q").then(function () { busy = false; prompt(st); });
         busy = false; return prompt(st);
@@ -187,6 +209,19 @@
       });
       composer.appendChild(f);
       setTimeout(function () { var i = $("name-input"); if (i) i.focus(); }, 50);
+    } else if (st.type === "offer") {
+      var ob = el("div", "offer-box");
+      ob.innerHTML = '<button type="button" class="btn btn-gold btn-block" data-go>' + esc(OFFER.cta) + '</button><button type="button" class="linkish" data-now>' + esc(OFFER.skip) + "</button>";
+      var pick = function (choice, label) {
+        if (busy) return;
+        busy = true; state.offer = choice; save(); track(choice === "continue" ? "valores_offer_continue" : "valores_offer_now");
+        composer.hidden = true; addBubble("me", esc(label));
+        if (choice === "continue") { F = flow2; cursor = 0; busy = false; return advance(); }
+        cursor++; advance();
+      };
+      ob.querySelector("[data-go]").addEventListener("click", function () { pick("continue", OFFER.cta); });
+      ob.querySelector("[data-now]").addEventListener("click", function () { pick("now", OFFER.skip); });
+      composer.appendChild(ob); scrollDown();
     } else if (st.type === "q") {
       var box = el("div", "likert" + (F.likert.length === 6 ? " likert6" : ""));
       box.setAttribute("role", "group"); box.setAttribute("aria-label", "Quanto essa frase combina com você?");
@@ -268,6 +303,7 @@
   function finishValores(animated) {
     var vs = valState();
     vs.done = true; if (!vs.doneAt) vs.doneAt = new Date().toISOString();
+    if (!state.done) { state.done = true; if (!state.doneAt) state.doneAt = vs.doneAt; track("completed"); }
     save(); composer.hidden = true; updateProgress(); track("valores_completed");
     var go = function () {
       F = flow1; renderResult(); show("result");
