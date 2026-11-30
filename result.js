@@ -227,6 +227,7 @@
     arr(D.weakPointRules).forEach(function (x) { if (ruleMatches(x, ctx.bands)) { weakTiles.unshift(tile("weak", "Combinação", x)); impactTiles.push(tile("impact", "Combinação", { title: x.title, impact: x.impact })); } });
     ctx.byFavAsc.forEach(function (s) {
       if (impactTiles.length >= 3) return;
+      if (pol(s) === "neutral" && ctx.bands[s.id] !== "high") return; // estilo baixo não é tratado como risco
       var x = resOf(s.id, ctx.bands[s.id]); if (!x.impact) return;
       impactTiles.push(tile("impact", s.name, { title: x.title, impact: x.impact }));
     });

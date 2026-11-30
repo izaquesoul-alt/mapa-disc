@@ -55,10 +55,10 @@ window.MAPA_DATA = {
       transition: ["Falta pouco! Últimas frases: como você reage quando a vida aperta."] }
   ],
 
-  /* polarity: positive = alto é recurso · negative = alto é ponto de atenção */
+  /* polarity: positive = alto é recurso · negative = alto é ponto de atenção · neutral = estilo (alto vira ponto forte, baixo nunca vira ponto fraco) */
   scales: [
     // ---- Big Five (Mini-IPIP) ----
-    { id: "extroversao", name: "Extroversão", group: "big5", color: "#E0A74A", polarity: "positive",
+    { id: "extroversao", name: "Extroversão", group: "big5", color: "#E0A74A", polarity: "neutral",
       descLow: "mais reservada, que recarrega a energia no silêncio",
       descHigh: "expansiva, que ganha energia com as pessoas" },
     { id: "amabilidade", name: "Amabilidade", group: "big5", color: "#2FB38A", polarity: "positive",
@@ -70,7 +70,7 @@ window.MAPA_DATA = {
     { id: "estabilidade", name: "Equilíbrio emocional", group: "big5", color: "#5FA8D3", polarity: "positive",
       descLow: "intensa, que sente tudo com muita força",
       descHigh: "serena, que se mantém de pé quando a vida balança" },
-    { id: "abertura", name: "Abertura e imaginação", group: "big5", color: "#B07CC6", polarity: "positive",
+    { id: "abertura", name: "Abertura e imaginação", group: "big5", color: "#B07CC6", polarity: "neutral",
       descLow: "prática e concreta, com os pés no chão",
       descHigh: "criativa, curiosa e cheia de ideias" },
 
