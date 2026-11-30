@@ -4,6 +4,32 @@
 (function () {
   "use strict";
   var D = window.MAPA_DATA || {};
+
+  /* ---------- Gênero: {g:masculino|feminino|neutro} ----------
+     Escolha g = "m" | "f" | "n" (padrão "n"). setGender resolve NO LUGAR todos os textos de
+     MAPA_DATA e VALORES_DATA (guardando o original), então tudo que lê os dados já sai resolvido. */
+  var GENDER = "n", GENDER_LABEL = { f: "Feminino", m: "Masculino", n: "Prefiro não informar" };
+  function G(t) {
+    if (typeof t !== "string" || t.indexOf("{g:") < 0) return t;
+    var i = GENDER === "m" ? 0 : GENDER === "f" ? 1 : 2;
+    return t.replace(/\{g:([^}]*)\}/g, function (_, body) { var p = body.split("|"); return p[i] != null ? p[i] : (p[0] || ""); })
+      .replace(/ {2,}/g, " ").replace(/ ([,.!?:;)])/g, "$1").replace(/^ +| +$/g, "");
+  }
+  var gSlots = [];
+  (function scan(o, depth) {
+    if (!o || typeof o !== "object" || depth > 8) return;
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (typeof v === "string") { if (v.indexOf("{g:") >= 0) gSlots.push([o, k, v]); }
+      else if (v && typeof v === "object") scan(v, depth + 1);
+    });
+  })({ a: window.MAPA_DATA, b: window.VALORES_DATA }, 0);
+  function setGender(g) {
+    GENDER = g === "m" || g === "f" ? g : "n";
+    gSlots.forEach(function (x) { x[0][x[1]] = G(x[2]); });
+    return GENDER;
+  }
+  setGender("n");
   var API = "https://xklbfpmpfpqwrnnbcgyk.supabase.co/functions/v1/mapa-resultados";
   var SITE = "https://izaquesoul-alt.github.io/mapa-disc/";
   var LIKERT = D.likert || ["Discordo totalmente", "Discordo", "Nem concordo, nem discordo", "Concordo", "Concordo totalmente"];
@@ -23,7 +49,7 @@
     if (isNaN(d)) d = new Date();
     return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
   }
-  function resultUrl(id) { return SITE + "r.html?id=" + encodeURIComponent(id); }
+  function resultUrl(id, g) { return SITE + "r.html?id=" + encodeURIComponent(id) + (g === "f" || g === "m" || g === "n" ? "&g=" + g : ""); }
 
   /* ---------- Pontuação (genérica) ---------- */
   function bandOf(score) {
@@ -206,32 +232,42 @@
     var R = V.results || {};
     var h = '<section class="val-sec" id="valores">' +
       '<div class="layer-title"><div class="eyebrow">Parte 2 · Valores motivadores</div><h2>O que <em>te move</em></h2>' +
-      "<p>O DISC mostra como você age. Os valores mostram por que você age.</p></div>" +
+      (V.sectionIntro ? "<p>" + richText(V.sectionIntro) + "</p>" : "") + "</div>" +
       '<section class="card val-card"><div class="eyebrow">Seus valores</div><h2>Níveis de motivação</h2>' +
       '<p class="lead">Barra = nível de cada valor (0 a 100). À direita, os pontos no formato clássico (média 40) e a faixa. A linha tracejada marca a sua média.</p>' +
       valoresSVG(rd) + "</section>";
     if (rd.flat) {
       h += '<div class="tiles val-tiles"><article class="tile impact"><div class="tag">Leitura</div><p>' + richText(V.flatMessage || "") + "</p></article></div>";
-    } else {
-      var tiles = rd.top.map(function (x, i) {
-        var r = R[x.id] || {};
-        return '<article class="tile strong val-tile" style="--c:' + esc(x.color) + '"><div class="tag">' + (i ? "2º valor" : "Valor que mais te move") + "</div>" +
-          "<h3>" + esc(x.name) + " · " + esc(x.motor) + "</h3><p>" + richText(r.high || "") + "</p>" +
-          (r.carreira ? '<p class="val-sub"><b>Na carreira:</b> ' + richText(r.carreira) + "</p>" : "") +
-          (r.risco ? '<p class="val-sub"><b>Ponto de atenção:</b> ' + richText(r.risco) + "</p>" : "") + "</article>";
-      });
-      if (rd.low) {
-        var rl = R[rd.low.id] || {};
-        tiles.push('<article class="tile weak val-tile" style="--c:' + esc(rd.low.color) + '"><div class="tag">Valor que menos te move</div><h3>' + esc(rd.low.name) + " · " + esc(rd.low.motor) + "</h3><p>" + richText(rl.low || "") + "</p></article>");
+    } else if (rd.top.length) {
+      var pairKey = rd.top.length === 2 ? [rd.top[0].id, rd.top[1].id].sort().join("+") : "";
+      var pair = pairKey && V.pairs && V.pairs[pairKey];
+      if (pair) {
+        h += '<section class="card val-pair"><div class="eyebrow">A sua combinação</div><h2>' + esc(rd.top[0].name) + " + " + esc(rd.top[1].name) +
+          '</h2><p class="style-text">' + richText(pair) + "</p></section>";
       }
-      h += '<div class="tiles val-tiles">' + tiles.join("") + "</div>";
-      var cross = discMain && V.discCross && V.discCross[discMain] && rd.top[0] && V.discCross[discMain][rd.top[0].id];
+      var cross = discMain && V.discCross && V.discCross[discMain] && V.discCross[discMain][rd.top[0].id];
       if (cross) {
         var ds = (D.disc && D.disc.styles && D.disc.styles[discMain]) || {};
-        h += '<section class="card val-cross" style="--c:' + esc(ds.color || "#C9A45C") + '"><div class="eyebrow">Seu DISC × seus valores</div>' +
+        h += '<section class="card val-cross" style="--c:' + esc(ds.color || "#C9A45C") + '"><div class="eyebrow">Seu DISC × seu valor principal</div>' +
           "<h2>" + esc(discMain) + " × " + esc(rd.top[0].name) + '</h2><p class="style-text">' + richText(cross) + "</p></section>";
       }
     }
+    // os valores, do mais alto ao mais baixo (no caso "tudo igual": ordem fixa e texto "medio")
+    h += '<div class="section-title val-list-title"><h2>Os seus 6 valores</h2></div><div class="val-cards">';
+    h += rd.list.map(function (x, i) {
+      var r = R[x.id] || {}, faixa = rd.flat ? "medio" : x.faixa, open = i < 2;
+      var row = function (label, t) { return t ? '<div class="vrow"><h4>' + esc(label) + "</h4><p>" + richText(t) + "</p></div>" : ""; };
+      return '<article class="vcard' + (open ? " open" : "") + '" style="--c:' + esc(x.color) + '">' +
+        '<header class="vhead"><div class="vtitle"><h3>' + esc(x.name) + ' <span>(' + esc(x.motor) + ")</span></h3>" +
+        '<div class="vmeta"><span class="vbadge vb-' + x.faixa + '">' + FAIXA[x.faixa] + '</span><span class="vpts">' + x.pontos + "<small> pts</small></span></div></div>" +
+        (r.definicao ? '<p class="vdef">' + richText(r.definicao) + "</p>" : "") + "</header>" +
+        '<div class="vbody">' +
+        (r.motivador ? '<p class="vmot">' + richText(r.motivador) + "</p>" : "") +
+        row("Em você", r[faixa]) + row("Na carreira", r.carreira) + row("Nos relacionamentos", r.relacoes) +
+        row("Nas decisões", r.decisoes) + row("Ponto de atenção", r.atencao) + row("Como usar a seu favor", r.favor) +
+        "</div>" +
+        '<button type="button" class="vmore no-print" data-vmore aria-expanded="' + open + '">' + (open ? "ver menos" : "ver mais") + "</button></article>";
+    }).join("") + "</div>";
     if (V.disclaimer) h += '<p class="disclaimer">' + ICON.info + "<span>" + esc(V.disclaimer) + "</span></p>";
     return h + "</section>";
   }
@@ -410,7 +446,7 @@
     var wa = waHref(nome, sum.short, o.link, valoresTopNames(o.valores));
     h += '<section class="cta-box"><div class="eyebrow">Próximo passo</div><h2>Isso é só o mapa. <span class="gold"><em>O caminho</em></span> a gente faz junto.</h2>' +
       "<p>" + esc(o.ctaText || "Me chama no WhatsApp com o seu resultado, e eu te mostro o que fazer a partir dele.") + "</p>" +
-      '<a class="btn btn-gold btn-block no-print" data-wa href="' + esc(wa) + '" target="_blank" rel="noopener">' + ICON.wa + esc(D.cta || "Compreenda mais a si mesma") + "</a>" +
+      '<a class="btn btn-gold btn-block no-print" data-wa href="' + esc(wa) + '" target="_blank" rel="noopener">' + ICON.wa + esc(D.cta || "Quero me compreender melhor") + "</a>" +
       '<p class="print-only print-contact">WhatsApp do Izaque: (21) 96901-3920 · Instagram @izaquetrindade_</p></section>';
     h += '<p class="disclaimer">' + ICON.info + "<span>" + esc(D.disclaimer || "Ferramenta de autoconhecimento. Não substitui acompanhamento psicológico.") + "</span></p>";
     if (o.footerHTML) h += '<nav class="res-foot no-print">' + o.footerHTML + "</nav>";
@@ -452,6 +488,12 @@
     [].forEach.call(root.querySelectorAll("[data-print]"), function (b) { b.onclick = function () { if (o.onPrint) o.onPrint(); window.print(); }; });
     [].forEach.call(root.querySelectorAll("[data-copy-link]"), function (b) { b.onclick = function () { copyText(b.getAttribute("data-copy-link"), b); }; });
     [].forEach.call(root.querySelectorAll("[data-wa]"), function (a) { a.addEventListener("click", function () { if (o.onWhatsApp) o.onWhatsApp(); }); });
+    [].forEach.call(root.querySelectorAll("[data-vmore]"), function (b) {
+      b.onclick = function () {
+        var c = b.closest(".vcard"), on = !c.classList.contains("open");
+        c.classList.toggle("open", on); b.textContent = on ? "ver menos" : "ver mais"; b.setAttribute("aria-expanded", on);
+      };
+    });
     [].forEach.call(root.querySelectorAll("[data-val-start]"), function (b) { b.onclick = function () { if (o.onValoresStart) o.onValoresStart(); }; });
     [].forEach.call(root.querySelectorAll("[data-val-skip]"), function (b) { b.onclick = function () { var c = root.querySelector("#val-invite"); if (c) c.remove(); if (o.onValoresSkip) o.onValoresSkip(); }; });
   }
@@ -466,6 +508,7 @@
 
   window.MapaResult = {
     API: API, SITE: SITE, LIKERT: LIKERT,
+    G: G, setGender: setGender, gender: function () { return GENDER; }, GENDER_LABEL: GENDER_LABEL,
     esc: esc, isInApp: isInApp, fmtDate: fmtDate, resultUrl: resultUrl,
     scoreAnswers: scoreAnswers, compute: compute, waHref: waHref,
     html: html, mount: mount, attachLink: attachLink, setPrintMeta: setPrintMeta,

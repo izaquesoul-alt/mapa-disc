@@ -16,6 +16,9 @@
      "teste psicológico" nem "diagnóstico" (Res. CFP 31/2022).
    ===================================================================== */
 
+/* GÊNERO: textos podem ter {g:masculino|feminino|neutro}. O app pergunta no início
+   ("Como prefere que eu me refira a você?": Masculino / Feminino / Prefiro não informar)
+   e resolve TODOS os textos (tela, WhatsApp, PDF e o que for salvo) com o valor escolhido. */
 window.MAPA_DATA = {
   version: "disc-1",
 
@@ -88,7 +91,7 @@ window.MAPA_DATA = {
     { id: "inseguranca", name: "Insegurança", group: "emocional", color: "#5FA8D3", polarity: "negative",
       descLow: "segura para se posicionar", descHigh: "com medo de errar e de se expor" },
     { id: "sobrecarga", name: "Sobrecarga emocional", group: "emocional", color: "#C0566B", polarity: "negative",
-      descLow: "firme sob pressão", descHigh: "que se sente engolida pelas emoções" }
+      descLow: "firme sob pressão", descHigh: "que sente as emoções tomarem conta" }
   ],
 
   /* Ordem = ordem no chat (escalas intercaladas). reverse:true → 6 - resposta.
@@ -125,13 +128,13 @@ window.MAPA_DATA = {
     { id: "q18", section: "emocoes", scale: "ansiedade", reverse: false, text: "Eu me preocupo com as coisas." },                             // Worry about things
     { id: "q19", section: "emocoes", scale: "irritabilidade", reverse: false, text: "Eu me irrito com facilidade." },                         // Get irritated easily
     { id: "q20", section: "emocoes", scale: "desanimo", reverse: false, text: "Eu sinto que a minha vida está sem direção." },                // Feel that my life lacks direction
-    { id: "q21", section: "emocoes", scale: "inseguranca", reverse: false, text: "Eu me sinto intimidada(o) com facilidade." },               // Am easily intimidated
-    { id: "q22", section: "emocoes", scale: "estabilidade", reverse: false, text: "Na maior parte do tempo, eu me sinto relaxada(o)." },        // Am relaxed most of the time (N−)
+    { id: "q21", section: "emocoes", scale: "inseguranca", reverse: false, text: "Eu me intimido com facilidade." },               // Am easily intimidated
+    { id: "q22", section: "emocoes", scale: "estabilidade", reverse: false, text: "Na maior parte do tempo, consigo relaxar e ficar em paz." },        // Am relaxed most of the time (N−)
     { id: "q23", section: "emocoes", scale: "ansiedade", reverse: true, text: "Eu não me deixo abalar facilmente pelas coisas." },            // Am not easily bothered by things
     { id: "q24", section: "emocoes", scale: "irritabilidade", reverse: true, text: "Raramente eu fico com raiva." },                           // Seldom get mad
-    { id: "q25", section: "emocoes", scale: "desanimo", reverse: true, text: "Eu me sinto bem comigo mesma(o)." },                            // Feel comfortable with myself
+    { id: "q25", section: "emocoes", scale: "desanimo", reverse: true, text: "Eu me sinto bem comigo." },                            // Feel comfortable with myself
     { id: "q26", section: "emocoes", scale: "inseguranca", reverse: true, text: "Eu não fico sem graça com facilidade." },                    // Am not embarrassed easily
-    { id: "q27", section: "emocoes", scale: "estabilidade", reverse: true, text: "Eu fico chateada(o) com facilidade." },                     // Get upset easily (N+)
+    { id: "q27", section: "emocoes", scale: "estabilidade", reverse: true, text: "Eu me chateio com facilidade." },                     // Get upset easily (N+)
     { id: "q28", section: "emocoes", scale: "ansiedade", reverse: false, text: "Eu sempre espero o pior." },                                 // Fear for the worst
     { id: "q29", section: "emocoes", scale: "irritabilidade", reverse: false, text: "Eu perco a paciência e explodo." },                      // Lose my temper
     { id: "q30", section: "emocoes", scale: "desanimo", reverse: false, text: "Eu não gosto de mim." },                                       // Dislike myself
@@ -139,13 +142,13 @@ window.MAPA_DATA = {
     { id: "q32", section: "emocoes", scale: "estabilidade", reverse: false, text: "Raramente eu me sinto triste." },                          // Seldom feel blue (N−)
 
     // Seção 4 · sob pressão (Sobrecarga + fechamentos das facetas)
-    { id: "q33", section: "pressao", scale: "sobrecarga", reverse: false, text: "Eu me sinto sobrecarregada(o) pelos acontecimentos." },       // Become overwhelmed by events
+    { id: "q33", section: "pressao", scale: "sobrecarga", reverse: false, text: "Os acontecimentos me sobrecarregam." },       // Become overwhelmed by events
     { id: "q34", section: "pressao", scale: "ansiedade", reverse: true, text: "Eu me adapto com facilidade a situações novas." },             // Adapt easily to new situations
     { id: "q35", section: "pressao", scale: "sobrecarga", reverse: true, text: "Eu mantenho a calma sob pressão." },                          // Remain calm under pressure
     { id: "q36", section: "pressao", scale: "irritabilidade", reverse: true, text: "Eu mantenho a cabeça fria." },                            // Keep my cool
     { id: "q37", section: "pressao", scale: "sobrecarga", reverse: false, text: "Minhas emoções tomam conta de mim." },                       // Get overwhelmed by emotions
     { id: "q38", section: "pressao", scale: "inseguranca", reverse: true, text: "Eu consigo me posicionar e me defender." },                  // Am able to stand up for myself
-    { id: "q39", section: "pressao", scale: "desanimo", reverse: true, text: "Eu estou satisfeita(o) comigo." },                              // Am very pleased with myself
+    { id: "q39", section: "pressao", scale: "desanimo", reverse: true, text: "Tenho satisfação com quem eu sou." },                              // Am very pleased with myself
     { id: "q40", section: "pressao", scale: "sobrecarga", reverse: true, text: "Eu me recupero rápido dos contratempos." }                     // Readily overcome setbacks
   ],
 
@@ -166,7 +169,7 @@ window.MAPA_DATA = {
     },
     amabilidade: {
       low: { title: "Objetividade acima de tudo",
-        text: "Você é direta, fala o que pensa e não se deixa levar pela emoção dos outros com facilidade.",
+        text: "Você fala de forma direta, diz o que pensa e não se deixa levar pela emoção dos outros com facilidade.",
         impact: "Isso ajuda a negociar e a dizer não. Mas pode soar frio e gerar atritos em casa e no trabalho, quando as pessoas precisavam primeiro se sentir ouvidas." },
       mid: { title: "Equilíbrio entre cuidar e se posicionar",
         text: "Você sabe acolher, mas também sabe defender o que é seu.",
@@ -183,7 +186,7 @@ window.MAPA_DATA = {
         text: "Você dá conta do que é prioridade, mas nem sempre sustenta a disciplina em tudo.",
         impact: "Pequenos sistemas (agenda, listas, rituais) fazem uma grande diferença no seu caso: a base você já tem." },
       high: { title: "Força realizadora",
-        text: "Você é organizada e responsável, e entrega o que promete.",
+        text: "Você tem organização e responsabilidade, e entrega o que promete.",
         impact: "É o traço mais ligado a desempenho profissional e longevidade. O ponto de atenção é a autoexigência: quando ela se junta à ansiedade, vira perfeccionismo e culpa por descansar." }
     },
     estabilidade: {
@@ -200,12 +203,12 @@ window.MAPA_DATA = {
     abertura: {
       low: { title: "Pés no chão",
         text: "Você prefere o concreto e o prático ao abstrato e à teoria.",
-        impact: "Você executa com objetividade. Em momentos de mudança, porém, pode resistir ao novo e ficar presa a um jeito antigo de fazer as coisas." },
+        impact: "Você executa com objetividade. Em momentos de mudança, porém, pode resistir ao novo e se apegar a um jeito antigo de fazer as coisas." },
       mid: { title: "Curiosidade com propósito",
         text: "Você se abre para ideias novas quando enxerga utilidade nelas.",
         impact: "Seu equilíbrio entre imaginar e executar é raro. Use isso para planejar mudanças pessoais com realismo." },
       high: { title: "Mente criativa",
-        text: "Você é curiosa, imaginativa e vive cheia de ideias.",
+        text: "Você tem curiosidade, imaginação e vive com a cabeça cheia de ideias.",
         impact: "A abertura está ligada à criatividade e à adaptação a mudanças. O risco é começar muitos projetos e se frustrar com a distância entre a ideia e a realidade." }
     },
 
@@ -220,9 +223,9 @@ window.MAPA_DATA = {
       high: { title: "Pavio curto", text: "Você se irrita com facilidade e às vezes explode.", impact: "As explosões geram culpa e desgaste nos relacionamentos mais próximos. Muitas vezes, a raiva é a capa de um cansaço ou de uma dor que não foi cuidada." }
     },
     desanimo: {
-      low: { title: "Paz consigo mesma", text: "Você gosta de quem é e sente que a sua vida tem direção.", impact: "Essa é a base de uma autoestima saudável. Proteja-a." },
-      mid: { title: "Autoestima oscilante", text: "Tem dias em que você se gosta e tem dias em que se cobra demais.", impact: "Quando a autocrítica aparece, ela pesa nas escolhas: você pode deixar oportunidades passarem por achar que não está pronta." },
-      high: { title: "Autocrítica pesada", text: "Você tem sido muito dura consigo mesma e sente a vida meio sem direção.", impact: "Esse peso costuma minar a motivação e a confiança. Se a tristeza estiver frequente ou intensa, converse com um profissional de saúde: você não precisa carregar isso sozinha." }
+      low: { title: "Paz consigo {g:mesmo|mesma|}", text: "Você gosta de quem é e sente que a sua vida tem direção.", impact: "Essa é a base de uma autoestima saudável. Proteja-a." },
+      mid: { title: "Autoestima oscilante", text: "Tem dias em que você se gosta e tem dias em que se cobra demais.", impact: "Quando a autocrítica aparece, ela pesa nas escolhas: você pode deixar oportunidades passarem por achar que ainda não chegou a sua hora." },
+      high: { title: "Autocrítica pesada", text: "Você tem se cobrado com muita dureza e sente a vida meio sem direção.", impact: "Esse peso costuma minar a motivação e a confiança. Se a tristeza estiver frequente ou intensa, converse com um profissional de saúde: você não precisa carregar isso {g:sozinho|sozinha|sem apoio}." }
     },
     inseguranca: {
       low: { title: "Segurança para se posicionar", text: "Você se coloca, discorda e se defende sem grande desconforto.", impact: "Esse recurso abre portas na carreira e nas relações." },
@@ -232,7 +235,7 @@ window.MAPA_DATA = {
     sobrecarga: {
       low: { title: "Firme sob pressão", text: "Você mantém a calma e se recupera rápido quando a vida aperta.", impact: "É a sua maior proteção nas fases difíceis." },
       mid: { title: "Aguenta, mas sente", text: "Você dá conta da pressão, mas ela cobra um preço.", impact: "Sem pausas e válvulas de escape, a conta chega em forma de cansaço e irritação." },
-      high: { title: "Emoções que transbordam", text: "Em momentos de pressão, as emoções tomam conta e você se sente sobrecarregada.", impact: "A sobrecarga frequente é um caminho comum para o esgotamento. Aprender a regular as emoções no momento da pressão é uma das habilidades que mais mudam a qualidade de vida." }
+      high: { title: "Emoções que transbordam", text: "Em momentos de pressão, as emoções tomam conta e você sente o peso da sobrecarga.", impact: "A sobrecarga frequente é um caminho comum para o esgotamento. Aprender a regular as emoções no momento da pressão é uma das habilidades que mais mudam a qualidade de vida." }
     }
   },
 
@@ -303,25 +306,25 @@ window.MAPA_DATA = {
     order: function (d) { return ["D", "I", "S", "C"].sort(function (a, b) { return d[b] - d[a]; }); },
     styles: {
       D: { name: "Dominância", label: "Dominante", color: "#C0566B", eixo: "Ativo + foco em resultado",
-        text: "Você é movida a desafio. Decide rápido, vai direto ao ponto e não tem medo de assumir o comando.",
+        text: "{g:Você é movido|Você é movida|Você se move} a desafio. Decide rápido, vai direto ao ponto e não tem medo de assumir o comando.",
         forcas: ["Decisão e coragem", "Foco em resultado", "Assume responsabilidades"],
         riscos: ["Impaciência com o ritmo dos outros", "Pode atropelar sentimentos", "Dificuldade de pedir ajuda"],
-        pressao: "Sob pressão, tende a ficar autoritária e a querer controlar tudo.",
+        pressao: "Sob pressão, tende a endurecer, impor e querer controlar tudo.",
         cresce: "Cresce quando aprende a ouvir antes de decidir e a confiar nas pessoas." },
       I: { name: "Influência", label: "Influente", color: "#E0A74A", eixo: "Ativo + foco em pessoas",
-        text: "Você é movida a conexão. Comunica, entusiasma e contagia quem está por perto.",
+        text: "{g:Você é movido|Você é movida|Você se move} por conexão. Comunica, entusiasma e contagia quem está por perto.",
         forcas: ["Comunicação e carisma", "Otimismo", "Cria conexões com facilidade"],
         riscos: ["Começar muito e terminar pouco", "Sensibilidade à rejeição", "Decidir pela emoção do momento"],
         pressao: "Sob pressão, tende a se dispersar e a buscar aprovação.",
         cresce: "Cresce quando transforma entusiasmo em rotina e aprende a sustentar o 'não'." },
       S: { name: "Estabilidade", label: "Estável", color: "#2FB38A", eixo: "Reservado + foco em pessoas",
-        text: "Você é movida a segurança e harmonia. É leal, paciente e o porto seguro de muita gente.",
+        text: "{g:Você é movido|Você é movida|Você se move} por segurança e harmonia. É leal, paciente e o porto seguro de muita gente.",
         forcas: ["Lealdade e constância", "Escuta e acolhimento", "Calma no dia a dia"],
         riscos: ["Dificuldade de dizer não", "Resistência a mudanças", "Engolir o que sente para evitar conflito"],
         pressao: "Sob pressão, tende a ceder, se calar e acumular por dentro.",
         cresce: "Cresce quando aprende a se posicionar e a se colocar também na lista de prioridades." },
-      C: { name: "Conformidade", label: "Analítico", color: "#5FA8D3", eixo: "Reservado + foco em tarefas",
-        text: "Você é movida a qualidade e precisão. Analisa, planeja e quer fazer do jeito certo.",
+      C: { name: "Conformidade", label: "{g:Analítico|Analítica|Analítico}", color: "#5FA8D3", eixo: "Reservado + foco em tarefas",
+        text: "{g:Você é movido|Você é movida|Você se move} por qualidade e precisão. Analisa, planeja e quer fazer do jeito certo.",
         forcas: ["Organização e método", "Senso crítico", "Qualidade na entrega"],
         riscos: ["Perfeccionismo", "Medo de errar trava a ação", "Autocrítica pesada"],
         pressao: "Sob pressão, tende a se fechar, se cobrar demais e adiar decisões.",
@@ -349,8 +352,8 @@ window.MAPA_DATA = {
 
   whatsapp: {
     number: "5521969013920",
-    text: "Oi, Izaque! Sou {nome} e acabei de fazer o meu Mapa DISC. Deu {perfil}. Quero compreender mais a mim mesma."
+    text: "Oi, Izaque! Sou {nome} e acabei de fazer o meu Mapa DISC. Deu {perfil}. Quero me compreender melhor."
   },
 
-  cta: "Compreenda mais a si mesma"
+  cta: "{g:Compreenda mais a si mesmo|Compreenda mais a si mesma|Compreenda-se melhor}"
 };

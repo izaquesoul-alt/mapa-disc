@@ -8,16 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#060D0A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230C3B2E' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='32' fill='%23E4C47F'%3EM%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 <style>
   .pnl-detail .cta-box .btn, .pnl-detail .pdf-box { display: none; }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="data.js?v=11"></script>
-<script src="valores.js?v=11"></script>
-<script src="result.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script src="valores.js?v=12"></script>
+<script src="result.js?v=12"></script>
 <script>
 (function () {
   "use strict";
@@ -53,6 +53,7 @@
   ((VD && VD.values) || []).forEach(function (v) { valName[v.id] = v.name; });
   function valTop(x) { var r = MR.valoresRead(x.valores); return r && r.top.length ? r.top.map(function (v) { return v.name; }).join(" · ") : (r && r.flat ? "sem destaque" : ""); }
   function valMain(x) { var r = MR.valoresRead(x.valores); return r && r.top.length ? r.top[0].id : ""; }
+  function gen(u) { var g = u && u.genero; return g ? (MR.GENDER_LABEL[g] || g) : "—"; }
   function origin(u) { return (u && (u.content || u.source || u.campaign)) || "direto"; }
 
   /* ---------- Login ---------- */
@@ -101,7 +102,7 @@
     if (!rows.length) { list.innerHTML = '<p class="pnl-empty">Nenhum resultado.</p>'; return; }
     list.innerHTML = rows.map(function (x) {
       return '<button class="pnl-row" type="button" data-id="' + esc(x.id) + '"><span class="nm">' + esc(x.nome || "(sem nome)") + '</span><span class="cb">' + esc(x.combo || "—") + "</span>" +
-        '<span class="mt"><span>' + esc(when(x.created_at)) + "</span><span>Emoções: <em>" + esc(topEmo(x.scores)) + "</em></span><span>Valores (top 2): <em>" + esc(valTop(x) || "—") + "</em></span><span>Origem: <em>" + esc(origin(x.utm)) + "</em></span></span></button>";
+        '<span class="mt"><span>' + esc(when(x.created_at)) + "</span><span>Emoções: <em>" + esc(topEmo(x.scores)) + "</em></span><span>Valores (top 2): <em>" + esc(valTop(x) || "—") + "</em></span><span>Origem: <em>" + esc(origin(x.utm)) + "</em></span><span>Gênero: <em>" + esc(gen(x.utm)) + "</em></span></span></button>";
     }).join("");
     [].forEach.call(list.querySelectorAll(".pnl-row"), function (b) { b.onclick = function () { openItem(b.getAttribute("data-id")); }; });
   }
@@ -112,11 +113,12 @@
     window.scrollTo(0, 0);
     api("&id=" + encodeURIComponent(id)).then(function (x) {
       x = (x && x.item) || x;
+      MR.setGender((x.utm && x.utm.genero) || "n");
       app.innerHTML = '<div class="pnl pnl-detail">' +
         '<div class="pnl-bar"><button class="btn btn-ghost" id="bk" type="button">← Voltar à lista</button>' +
         '<div class="tabs" role="tablist"><button type="button" class="on" data-tab="res">Resultado</button><button type="button" data-tab="ans">Respostas</button></div>' +
         '<button class="btn btn-gold" id="pp" type="button">Salvar em PDF</button>' +
-        '<span style="color:var(--muted);font-size:13px">' + esc(when(x.created_at)) + " · origem: " + esc(origin(x.utm)) + "</span></div>" +
+        '<span style="color:var(--muted);font-size:13px">' + esc(when(x.created_at)) + " · origem: " + esc(origin(x.utm)) + " · gênero: " + esc(gen(x.utm)) + "</span></div>" +
         '<div id="tab-res"></div><div id="tab-ans" hidden></div></div>';
       MR.mount(document.getElementById("tab-res"), {
         nome: x.nome || "", scores: x.scores, bands: x.bands, date: x.created_at,

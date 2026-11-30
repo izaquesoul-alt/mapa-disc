@@ -27,7 +27,8 @@
 
   /* ---------- Utilitários ---------- */
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function fill(t) { return String(t).replace(/\{nome\}/g, esc(state.name || "")); }
+  function Gx(t) { return window.MapaResult ? window.MapaResult.G(String(t)) : String(t); }
+  function fill(t) { return Gx(t).replace(/\{nome\}/g, esc(state.name || "")); }
   function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -41,6 +42,10 @@
   arr(D.intro).forEach(function (t) { steps.push({ type: "msg", text: t }); });
   steps.push({ type: "msg", text: D.askName || "Qual é o seu primeiro nome?" });
   steps.push({ type: "name" });
+  // gênero da linguagem: f | m | n (resolve {g:masculino|feminino|neutro} em data.js e valores.js)
+  var GENDER_OPTS = [["f", "Feminino"], ["m", "Masculino"], ["n", "Prefiro não informar"]];
+  steps.push({ type: "msg", text: D.askGender || "Como você prefere que eu me refira a você?" });
+  steps.push({ type: "gender" });
   arr(D.afterName).forEach(function (t) { steps.push({ type: "msg", text: t }); });
   var lastSection = null;
   questions.forEach(function (q, i) {
@@ -78,8 +83,12 @@
   };
   function offerActive() { return !!flow2 && !valState().done; }
 
+  function genderLabel(g) { for (var i = 0; i < GENDER_OPTS.length; i++) if (GENDER_OPTS[i][0] === g) return GENDER_OPTS[i][1]; return ""; }
+  function setG() { if (window.MapaResult) window.MapaResult.setGender(state.g || "n"); }
+  setG();
+
   function isPending(st) {
-    return (st.type === "name" && !state.name) || (st.type === "q" && F.ans()[st.q.id] == null) ||
+    return (st.type === "name" && !state.name) || (st.type === "gender" && !state.g) || (st.type === "q" && F.ans()[st.q.id] == null) ||
       (st.type === "offer" && offerActive() && !state.offer);
   }
 
@@ -114,13 +123,14 @@
     if (st.type === "msg") addBubble("izq", fill(st.text), true);
     else if (st.type === "section") addDivider(st.sec, true);
     else if (st.type === "name") addBubble("me", esc(state.name), true);
+    else if (st.type === "gender") addBubble("me", esc(genderLabel(state.g)), true);
     else if (st.type === "offer") {
       if (!state.offer) return;
       addBubble("izq", fill(OFFER.text), true);
       addBubble("me", esc(state.offer === "continue" ? OFFER.cta : OFFER.skip), true);
     }
     else if (st.type === "q") {
-      addBubble("izq q", esc(st.q.text), true);
+      addBubble("izq q", esc(Gx(st.q.text)), true);
       addBubble("me", esc(F.likert[F.ans()[st.q.id] - 1]), true);
     }
   }
@@ -140,7 +150,7 @@
   function lastAnsweredIndex() {
     for (var i = cursor - 1; i >= 0; i--) {
       var s = F.steps[i];
-      if ((s.type === "q" && F.ans()[s.q.id] != null) || (s.type === "name" && state.name)) return i;
+      if ((s.type === "q" && F.ans()[s.q.id] != null) || (s.type === "name" && state.name) || (s.type === "gender" && state.g)) return i;
     }
     return -1;
   }
@@ -158,7 +168,7 @@
         renderPast(st); F = flow2; return rebuildLoop(); // continua na Parte 2, no mesmo histórico
       }
       if (isPending(st)) {
-        if (st.type === "q") addBubble("izq q", esc(st.q.text), true);
+        if (st.type === "q") addBubble("izq q", esc(Gx(st.q.text)), true);
         if (st.type === "offer") addBubble("izq", fill(OFFER.text), true);
         prompt(st);
         log.style.scrollBehavior = "auto";
@@ -181,7 +191,7 @@
       if (st.type === "offer" && isPending(st)) { return izaqueSays(fill(OFFER.text)).then(function () { busy = false; prompt(st); }); }
       if (st.type === "offer") { cursor++; return loop(); }
       if (isPending(st)) {
-        if (st.type === "q") return izaqueSays(esc(st.q.text), "q").then(function () { busy = false; prompt(st); });
+        if (st.type === "q") return izaqueSays(esc(Gx(st.q.text)), "q").then(function () { busy = false; prompt(st); });
         busy = false; return prompt(st);
       }
       renderPast(st); cursor++; return loop();
@@ -209,6 +219,20 @@
       });
       composer.appendChild(f);
       setTimeout(function () { var i = $("name-input"); if (i) i.focus(); }, 50);
+    } else if (st.type === "gender") {
+      var gb = el("div", "likert choice3");
+      gb.setAttribute("role", "group"); gb.setAttribute("aria-label", "Como prefere que eu me refira a você?");
+      GENDER_OPTS.forEach(function (o) {
+        var b = el("button", null, "<span>" + esc(o[1]) + "</span>"); b.type = "button";
+        b.addEventListener("click", function () {
+          if (busy) return;
+          busy = true; b.classList.add("sel");
+          state.g = o[0]; setG(); save(); track("gender", { g: o[0] });
+          setTimeout(function () { composer.hidden = true; addBubble("me", esc(o[1])); cursor++; advance(); }, 140);
+        });
+        gb.appendChild(b);
+      });
+      composer.appendChild(gb); scrollDown();
     } else if (st.type === "offer") {
       var ob = el("div", "offer-box");
       ob.innerHTML = '<button type="button" class="btn btn-gold btn-block" data-go>' + esc(OFFER.cta) + '</button><button type="button" class="linkish" data-now>' + esc(OFFER.skip) + "</button>";
@@ -250,7 +274,7 @@
     if (busy) return;
     var i = lastAnsweredIndex(); if (i < 0) return;
     var st = F.steps[i];
-    if (st.type === "q") delete F.ans()[st.q.id]; else state.name = "";
+    if (st.type === "q") delete F.ans()[st.q.id]; else if (st.type === "gender") state.g = ""; else state.name = "";
     save(); rebuild();
   });
 
@@ -276,15 +300,15 @@
       onValoresStart: openValores,
       onValoresSkip: function () { track("valores_skip"); },
       nome: state.name, answers: state.answers, date: state.doneAt,
-      link: state.resultId ? MR.resultUrl(state.resultId) : null,
+      link: state.resultId ? MR.resultUrl(state.resultId, state.g || "n") : null,
       footerHTML: '<button class="linkish" id="btn-redo">Refazer o mapa</button><button class="linkish" id="btn-erase">Apagar meus dados deste aparelho</button><a href="privacidade.html">Privacidade</a>',
       onWhatsApp: function () { track("whatsapp_click"); },
       onPrint: function () { track("pdf"); }
     };
     var r = MR.mount($("result"), resultOpts);
     $("btn-redo").addEventListener("click", function () {
-      var keep = { name: state.name, consent: state.consent, share: state.share, utm: state.utm };
-      wipe(); state.name = keep.name; state.consent = keep.consent; state.share = keep.share; state.utm = keep.utm; save(); openChat();
+      var keep = { name: state.name, consent: state.consent, share: state.share, utm: state.utm, g: state.g };
+      wipe(); state.g = keep.g; state.name = keep.name; state.consent = keep.consent; state.share = keep.share; state.utm = keep.utm; save(); openChat();
     });
     $("btn-erase").addEventListener("click", function () { wipe(); location.reload(); });
     if (state.share && !state.resultId) sendResult(r);
@@ -335,7 +359,8 @@
     if (sum.disc) { disc = {}; ["D", "I", "S", "C"].forEach(function (k) { disc[k] = Math.round(sum.disc[k] * 10) / 10; }); }
     var body = {
       consent: true, nome: state.name, version: D.version || "", combo: sum.combo || null, perfil: sum.short || "",
-      scores: ctx.scores, bands: ctx.bands, disc: disc, answers: state.answers, utm: state.utm || {}
+      scores: ctx.scores, bands: ctx.bands, disc: disc, answers: state.answers,
+      utm: Object.assign({}, state.utm || {}, { genero: state.g || "n" }) // gênero vai em utm.genero (sem migração na API)
     };
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
@@ -345,7 +370,7 @@
         clearTimeout(timer); sending = false;
         if (!j || !j.id) throw new Error("resposta sem id");
         state.resultId = j.id; save();
-        if (resultOpts) MR.attachLink($("result"), resultOpts, MR.resultUrl(j.id));
+        if (resultOpts) MR.attachLink($("result"), resultOpts, MR.resultUrl(j.id, state.g || "n"));
         track("result_saved");
         postValores();
       })
@@ -389,7 +414,7 @@
     redo.setAttribute("data-needs-consent", ""); redo.disabled = !consent.checked;
     redo.addEventListener("click", function () {
       var keep = { share: share ? share.checked : false, utm: state.utm };
-      wipe(); state.consent = new Date().toISOString(); state.share = keep.share; state.utm = keep.utm; save(); openChatAnimated();
+      wipe(); setG(); state.consent = new Date().toISOString(); state.share = keep.share; state.utm = keep.utm; save(); openChatAnimated();
     });
     area.appendChild(redo);
   }
