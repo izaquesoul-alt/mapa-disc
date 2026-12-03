@@ -86,15 +86,15 @@
 
   var PADRAO = {
     mapa: {
-      titulo: "Mapa DISC (página do funil)",
+      titulo: "Mapa VP (página do funil)",
       grupos: ["Tela inicial", "Cadastro", "Resultado"],
       tema: {},
       secoes: [
         s("marca", "marca", "Tela inicial", { sigla: "CT", nome: "Comportamento<br>Transformado" }),
-        s("selo", "selo", "Tela inicial", { texto: "Autoconhecimento gratuito · por Izaque" }),
-        s("titulo", "titulo", "Tela inicial", { texto: "Mapa <em>DISC</em>" }),
-        s("subtitulo", "paragrafo", "Tela inicial", { texto: "Descubra o seu perfil comportamental DISC e, por baixo dele, as emoções que estão moldando a sua vida." }),
-        s("beneficios", "beneficios", "Tela inicial", { itens: ["Cerca de {minutos} minutos, em formato de conversa", "Resultado na hora: seu perfil DISC + emoções", "Seus dados protegidos, conforme a LGPD"] }),
+        s("selo", "selo", "Tela inicial", { texto: "Comece grátis · por Izaque" }),
+        s("titulo", "titulo", "Tela inicial", { texto: "Mapa <em>VP</em>" }),
+        s("subtitulo", "paragrafo", "Tela inicial", { texto: "A análise do seu <b>perfil comportamental DISC</b> e da <b>Teoria dos Valores Motivadores</b>: como você age e o que realmente te move." }),
+        s("beneficios", "beneficios", "Tela inicial", { itens: ["Cerca de {minutos} minutos, em formato de conversa", "Parte 1: perfil comportamental DISC · Parte 2: valores motivadores", "Seus dados protegidos, conforme a LGPD"] }),
         s("consentimento", "consentimento", "Tela inicial", {
           texto: 'Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos meus dados para gerar o meu resultado (LGPD).',
           opcional: '<b>Opcional:</b> quero receber a devolutiva do Izaque. Autorizo enviar meu resultado para ele (guardado com segurança por até 12 meses). <a href="privacidade.html#devolutiva" target="_blank" rel="noopener">Saiba mais</a>',
@@ -103,14 +103,14 @@
         s("botao_inicio", "botao_inicio", "Tela inicial", { texto: "Começar meu mapa", continuar: "Continuar de onde parei" }),
         s("rodape", "rodape", "Tela inicial", { texto: "Ferramenta de autoconhecimento. Não substitui acompanhamento psicológico." }),
         s("cadastro", "cadastro", "Cadastro", {
-          titulo: "Para onde eu envio o <em>seu mapa</em>?",
+          titulo: "Para onde eu envio o <em>seu Mapa VP</em>?",
           subtitulo: "Deixe seus contatos para eu te mandar o resultado e conversar com você depois, se quiser.",
           nome: "Seu nome", email: "Seu melhor e-mail", telefone: "Seu WhatsApp", botao: "Continuar para as perguntas",
           aviso: 'Seus dados ficam só comigo e você pode pedir para apagar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>'
         }),
         s("oferta", "oferta", "Resultado", {
           selo: "Para ir além do mapa", titulo: "Seu <em>Mapa VP</em> completo",
-          texto: "O Mapa DISC mostra o seu perfil. O Mapa VP mostra o caminho: o que fazer com ele na sua vida, no trabalho e nas suas relações.",
+          texto: "O Mapa VP é a análise do seu perfil comportamental DISC + Teoria dos Valores Motivadores. O relatório completo mostra tudo, sem cortes: como você age, o que te move e o que fazer com isso.",
           itens: ["Leitura completa do seu perfil", "Plano prático para os próximos 30 dias"],
           preco_de: "", preco: "", botao: "Quero o meu Mapa VP", url: "", posicao: "depois"
         }, { visivel: false })
@@ -120,9 +120,9 @@
       titulo: "Site principal",
       tema: {},
       secoes: [
-        s("hero", "hero", "", { selo: "Comportamento Transformado", titulo: "Entenda o seu comportamento e <em>transforme</em> a sua vida", subtitulo: "Autoconhecimento com método, para você viver com propósito.", botao: "Fazer o Mapa DISC gratuito", url: "/", rastrear: "cta_click" }),
+        s("hero", "hero", "", { selo: "Comportamento Transformado", titulo: "Entenda o seu comportamento e <em>transforme</em> a sua vida", subtitulo: "Autoconhecimento com método, para você viver com propósito.", botao: "Começar o meu Mapa VP grátis", url: "/", rastrear: "cta_click" }),
         s("sobre", "texto", "", { titulo: "Quem é o <em>Izaque</em>", texto: "Analista de perfil comportamental e coach integral sistêmico. Escreva aqui a sua história." }),
-        s("cta", "cta", "", { titulo: "Comece pelo seu <em>Mapa DISC</em>", texto: "É gratuito e o resultado sai na hora.", botao: "Começar agora", url: "/", rastrear: "cta_click" })
+        s("cta", "cta", "", { titulo: "Comece pelo seu <em>Mapa VP</em>", texto: "Perfil comportamental DISC + Teoria dos Valores Motivadores. Você começa de graça.", botao: "Começar agora", url: "/", rastrear: "cta_click" })
       ]
     },
     vendas: {

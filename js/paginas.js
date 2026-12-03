@@ -84,5 +84,5 @@
   // sem cópia publicada no aparelho: espera o banco (página não publicada mostra "em breve")
   var salvo = null; try { salvo = localStorage.getItem("pagina:" + slug); } catch (e) {}
   if (salvo || C.PREVIA) desenhar(inicial, C.PREVIA);
-  else setTimeout(function () { if (!temBanco) root.innerHTML = '<section class="pg-sec"><div class="pg-wrap pg-breve"><h1 class="pg-titulo">Em breve</h1><p class="pg-lead">Esta página está sendo preparada.</p><a class="btn btn-gold" href="../">Fazer o Mapa DISC gratuito</a></div></section>'; }, 2500);
+  else setTimeout(function () { if (!temBanco) root.innerHTML = '<section class="pg-sec"><div class="pg-wrap pg-breve"><h1 class="pg-titulo">Em breve</h1><p class="pg-lead">Esta página está sendo preparada.</p><a class="btn btn-gold" href="../">Fazer o Mapa VP gratuito</a></div></section>'; }, 2500);
 })();
