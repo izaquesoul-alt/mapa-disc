@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Comportamento Transformado</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#060D0A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230C3B2E'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='28' fill='%23E4C47F'%3ECT%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/Montserrat-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+
+<!-- Login -->
+<main id="tela-login" class="login" hidden>
+  <form id="form-login" class="login-box" autocomplete="on">
+    <div class="marca"><span class="marca-ct">CT</span><span>Painel do Izaque</span></div>
+    <h1 id="login-titulo">Entrar</h1>
+    <p class="sub" id="login-sub">Use o seu e-mail e a sua senha.</p>
+    <label>E-mail<input type="email" id="login-email" autocomplete="username" required></label>
+    <label>Senha<input type="password" id="login-senha" autocomplete="current-password" required minlength="6"></label>
+    <label id="login-senha2-wrap" hidden>Repita a senha<input type="password" id="login-senha2" autocomplete="new-password" minlength="6"></label>
+    <p class="erro" id="login-erro" role="alert" hidden></p>
+    <button class="bt bt-ouro" type="submit" id="login-bt">Entrar</button>
+    <button class="bt-link" type="button" id="login-alterna">Primeiro acesso? Criar minha senha</button>
+  </form>
+</main>
+
+<!-- Painel -->
+<div id="app" hidden>
+  <header class="topo">
+    <div class="marca"><span class="marca-ct">CT</span><span>Admin</span></div>
+    <nav class="abas" role="tablist">
+      <button role="tab" data-aba="painel" class="on">Painel</button>
+      <button role="tab" data-aba="leads">Leads</button>
+      <button role="tab" data-aba="paginas">Páginas</button>
+      <button role="tab" data-aba="config">Configurações</button>
+    </nav>
+    <div class="topo-dir"><span id="quem"></span><button class="bt-link" id="sair">Sair</button></div>
+  </header>
+
+  <!-- PAINEL -->
+  <section class="aba" id="aba-painel">
+    <div class="filtros">
+      <div class="seg" id="periodo">
+        <button data-p="hoje">Hoje</button><button data-p="7" class="on">7 dias</button><button data-p="30">30 dias</button><button data-p="90">90 dias</button><button data-p="tudo">Tudo</button>
+      </div>
+      <label class="datas">de <input type="date" id="p-de"> até <input type="date" id="p-ate"></label>
+      <span class="atualizado" id="atualizado"></span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grade">
+      <article class="cartao larg">
+        <header><h2>Funil de ponta a ponta</h2><p>Do comentário no Instagram até a compra. Cada barra mostra quantas pessoas chegaram à etapa; ao lado, quanto passou da etapa anterior.</p></header>
+        <div id="funil"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Dia a dia</h2><p>Passe o dedo ou o mouse para ver os números de cada dia.</p></header>
+        <div class="multiplos" id="serie"></div>
+      </article>
+      <article class="cartao">
+        <header><h2>Onde as pessoas param nas perguntas</h2><p>Leads que não terminaram, pela última pergunta respondida.</p></header>
+        <div id="abandono"></div>
+      </article>
+      <article class="cartao">
+        <header><h2>Checkout e vendas</h2><p>Cliques na oferta, checkouts iniciados na Cakto e compras.</p></header>
+        <div id="checkout"></div>
+      </article>
+      <article class="cartao">
+        <header><h2>De onde vêm os leads</h2><p>Pela origem do link (UTM). Conteúdo = id do Reel.</p></header>
+        <div id="origens"></div>
+      </article>
+      <article class="cartao">
+        <header><h2>Acessos por página</h2><p>Visualizações e visitantes únicos.</p></header>
+        <div id="paginas-acessos"></div>
+        <h3 class="mini-tit">Aparelhos</h3>
+        <div id="dispositivos"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Como ler estes números</h2></header>
+        <div class="glossario" id="glossario"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- LEADS -->
+  <section class="aba" id="aba-leads" hidden>
+    <div class="filtros">
+      <input type="search" id="l-busca" placeholder="Buscar nome, e-mail ou telefone">
+      <select id="l-etapa"><option value="">Todas as etapas</option></select>
+      <select id="l-periodo"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="">Todos</option></select>
+      <button class="bt" id="l-csv">Baixar planilha (CSV)</button>
+      <span class="atualizado" id="l-total"></span>
+    </div>
+    <div class="tabela-wrap"><table class="tabela" id="l-tabela">
+      <thead><tr><th>Lead</th><th>Contato</th><th>Cadastro</th><th>Etapa</th><th>Onde está / parou</th><th>Jornada</th><th>Origem</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <!-- PÁGINAS -->
+  <section class="aba" id="aba-paginas" hidden>
+    <div class="editor-topo">
+      <select id="pg-sel"></select>
+      <button class="bt" id="pg-nova">+ Nova página</button>
+      <label class="chk"><input type="checkbox" id="pg-publicada"> Publicada</label>
+      <a class="bt-link" id="pg-abrir" target="_blank" rel="noopener">Abrir página ↗</a>
+      <span class="sp"></span>
+      <span class="estado" id="pg-estado"></span>
+      <button class="bt" id="pg-hist">Histórico</button>
+      <button class="bt bt-ouro" id="pg-salvar" disabled>Salvar e publicar</button>
+    </div>
+    <div class="editor">
+      <aside class="ed-lista">
+        <div id="pg-secoes"></div>
+        <div class="add-sec"><select id="pg-add-tipo"></select><button class="bt" id="pg-add">+ Adicionar seção</button></div>
+        <details class="tema"><summary>Cores da página</summary><div id="pg-tema"></div></details>
+      </aside>
+      <div class="ed-campos" id="pg-campos"><p class="vazio">Escolha uma seção à esquerda para editar.</p></div>
+      <div class="ed-previa">
+        <div class="seg previa-tam"><button data-w="390" class="on">Celular</button><button data-w="1100">Computador</button></div>
+        <div class="previa-moldura" id="previa-moldura"><iframe id="previa" title="Prévia da página"></iframe></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section class="aba" id="aba-config" hidden>
+    <div class="grade">
+      <article class="cartao">
+        <header><h2>Trocar senha</h2></header>
+        <form id="f-senha" class="form-col">
+          <label>Nova senha<input type="password" id="nova-senha" minlength="8" autocomplete="new-password" required></label>
+          <label>Repita<input type="password" id="nova-senha2" minlength="8" autocomplete="new-password" required></label>
+          <button class="bt bt-ouro">Salvar nova senha</button>
+          <p class="ok" id="senha-msg" hidden></p>
+        </form>
+      </article>
+      <article class="cartao">
+        <header><h2>Vendas da Cakto</h2><p>Já ligado: o webhook do relatório (Mapa VP) avisa o banco, e cada checkout e compra cai no lead pelo e-mail.</p></header>
+        <ul class="passos">
+          <li>Webhook ativo na Cakto: <b>Mapa DISC - liberar relatório</b> (compra aprovada, reembolso, chargeback).</li>
+          <li>Para ver também <b>abandono de checkout e Pix/boleto gerado</b> de outros produtos, crie um segundo webhook com esta URL: <code id="url-cakto"></code> <button class="bt-link" data-copiar="url-cakto">copiar</button> e me mande o secret.</li>
+        </ul>
+        <p class="nota">O e-mail do cadastro já vem preenchido no checkout do relatório, então a compra encontra o lead certo.</p>
+      </article>
+      <article class="cartao">
+        <header><h2>Rastrear outra página</h2><p>Cole antes de &lt;/body&gt; em qualquer página sua (ex.: página na Cakto ou outro site) para os acessos aparecerem aqui.</p></header>
+        <pre class="codigo" id="snippet"></pre>
+        <button class="bt" data-copiar="snippet">Copiar código</button>
+        <p class="nota">Botões com <code>data-funil="offer_click"</code> contam como clique na oferta.</p>
+      </article>
+      <article class="cartao">
+        <header><h2>Links</h2></header>
+        <ul class="links" id="links"></ul>
+      </article>
+    </div>
+  </section>
+</div>
+
+<!-- Detalhe do lead -->
+<aside class="gaveta" id="gaveta" hidden aria-label="Detalhes do lead">
+  <div class="gaveta-in" id="gaveta-in"></div>
+</aside>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="vendor/supabase.js?v=2.120.0"></script>
+<script src="../js/config.js?v=16"></script>
+<script src="../js/secoes.js?v=16"></script>
+<script src="../js/conteudo.js?v=16"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>

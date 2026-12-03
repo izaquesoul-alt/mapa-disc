@@ -26,6 +26,7 @@
 <link rel="preload" href="fonts/InstrumentSerif-Italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230C3B2E' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='32' fill='%23E4C47F'%3EM%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="css/cadastro.css?v=16">
 </head>
 <body>
 
@@ -42,7 +43,7 @@
     <ul class="perks">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="w-time">Cerca de 5 minutos, em formato de conversa</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg><span>Resultado na hora: seu perfil DISC + emoções</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Suas respostas ficam só no seu aparelho</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Seus dados protegidos, conforme a LGPD</span></li>
     </ul>
     <label class="consent">
       <input type="checkbox" id="consent">
@@ -84,6 +85,11 @@
 <!-- 3. Resultado -->
 <main id="result" class="screen" aria-label="Seu resultado"></main>
 
+<script src="js/config.js?v=16"></script>
+<script src="js/funil.js?v=16" data-pagina="mapa"></script>
+<script src="js/secoes.js?v=16"></script>
+<script src="js/conteudo.js?v=16"></script>
+<script src="js/mapa-pagina.js?v=16"></script>
 <script src="data.js?v=16"></script>
 <script src="valores.js?v=16"></script>
 <script src="result.js?v=16"></script>

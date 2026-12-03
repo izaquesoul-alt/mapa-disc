@@ -1,0 +1,687 @@
+/* Painel /admin · login, dashboard do funil, leads e editor de páginas. */
+(function () {
+  "use strict";
+  var CFG = window.SITE_CFG, SEC = window.SECOES, C = window.Conteudo;
+  var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "ct-admin" } });
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = C.esc;
+  var BASE = location.href.replace(/admin\/.*$/, "");
+  var fmt = new Intl.NumberFormat("pt-BR");
+  var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  var pct = function (a, b) { return b ? (a / b * 100) : null; };
+  var pctTxt = function (v) { return v == null ? "–" : (v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1).replace(".", ",")) + "%"; };
+  var dataHora = function (s) { return s ? new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–"; };
+  function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 3200); }
+  var ICON = {
+    olho: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    olhoX: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+    cima: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+    baixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+    copia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>'
+  };
+
+  /* =================== LOGIN =================== */
+  var criando = false;
+  $("login-alterna").onclick = function () {
+    criando = !criando;
+    $("login-titulo").textContent = criando ? "Criar minha senha" : "Entrar";
+    $("login-sub").textContent = criando ? "Primeiro acesso: use o seu e-mail de administrador e escolha uma senha." : "Use o seu e-mail e a sua senha.";
+    $("login-senha2-wrap").hidden = !criando;
+    $("login-senha").autocomplete = criando ? "new-password" : "current-password";
+    $("login-bt").textContent = criando ? "Criar senha e entrar" : "Entrar";
+    $("login-alterna").textContent = criando ? "Já tenho senha: entrar" : "Primeiro acesso? Criar minha senha";
+    $("login-erro").hidden = true;
+  };
+  $("form-login").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("login-email").value.trim().toLowerCase(), senha = $("login-senha").value, erro = $("login-erro");
+    erro.hidden = true;
+    if (criando && senha !== $("login-senha2").value) { erro.textContent = "As senhas não são iguais."; erro.hidden = false; return; }
+    var bt = $("login-bt"); bt.disabled = true;
+    var p = criando ? sb.auth.signUp({ email: email, password: senha }) : sb.auth.signInWithPassword({ email: email, password: senha });
+    p.then(function (r) {
+      bt.disabled = false;
+      if (r.error) {
+        var m = r.error.message || "";
+        erro.textContent = /Invalid login/i.test(m) ? "E-mail ou senha incorretos." :
+          /already registered|already exists/i.test(m) ? "Esse e-mail já tem senha. Use \"Entrar\"." :
+          /Database error|Cadastro fechado/i.test(m) ? "Esse e-mail não é de administrador." :
+          /Password should be/i.test(m) ? "A senha precisa ter pelo menos 6 caracteres." : "Não consegui entrar: " + m;
+        erro.hidden = false; return;
+      }
+      if (criando && !r.data.session) return sb.auth.signInWithPassword({ email: email, password: senha }).then(function () { iniciar(); });
+      iniciar();
+    });
+  });
+  $("sair").onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+
+  function iniciar() {
+    sb.auth.getSession().then(function (r) {
+      var s = r.data.session;
+      if (!s) { $("tela-login").hidden = false; $("app").hidden = true; return; }
+      sb.rpc("is_admin").then(function (x) {
+        if (!x.data) { sb.auth.signOut(); $("tela-login").hidden = false; $("login-erro").textContent = "Esse usuário não é administrador."; $("login-erro").hidden = false; return; }
+        $("tela-login").hidden = true; $("app").hidden = false;
+        $("quem").textContent = s.user.email;
+        abrirAba(location.hash.replace("#", "") || "painel");
+      });
+    });
+  }
+
+  /* =================== ABAS =================== */
+  var abertas = {};
+  [].forEach.call(document.querySelectorAll("[data-aba]"), function (b) { b.onclick = function () { abrirAba(b.getAttribute("data-aba")); }; });
+  function abrirAba(a) {
+    if (!$("aba-" + a)) a = "painel";
+    if (abertas.atual === "paginas" && a !== "paginas" && ED.sujo && !confirm("Há mudanças não salvas na página. Sair mesmo assim?")) return;
+    abertas.atual = a;
+    history.replaceState(null, "", "#" + a);
+    [].forEach.call(document.querySelectorAll("[data-aba]"), function (b) { b.classList.toggle("on", b.getAttribute("data-aba") === a); });
+    ["painel", "leads", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
+    if (a === "painel") carregarPainel();
+    if (a === "leads") carregarLeads();
+    if (a === "paginas" && !abertas.paginas) { abertas.paginas = 1; iniciarEditor(); }
+    if (a === "config") montarConfig();
+  }
+  window.addEventListener("beforeunload", function (e) { if (ED.sujo) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* =================== PAINEL =================== */
+  var periodo = "7";
+  [].forEach.call(document.querySelectorAll("#periodo button"), function (b) {
+    b.onclick = function () { periodo = b.getAttribute("data-p"); $("p-de").value = ""; $("p-ate").value = ""; marcarPeriodo(); carregarPainel(); };
+  });
+  $("p-de").onchange = $("p-ate").onchange = function () { if ($("p-de").value) { periodo = "custom"; marcarPeriodo(); carregarPainel(); } };
+  function marcarPeriodo() { [].forEach.call(document.querySelectorAll("#periodo button"), function (b) { b.classList.toggle("on", b.getAttribute("data-p") === periodo); }); }
+  function intervalo() {
+    var ate = new Date(), de = new Date();
+    if (periodo === "custom") {
+      de = new Date($("p-de").value + "T00:00:00");
+      ate = $("p-ate").value ? new Date($("p-ate").value + "T23:59:59") : new Date();
+    } else if (periodo === "hoje") { de.setHours(0, 0, 0, 0); }
+    else if (periodo === "tudo") { de = new Date("2026-11-20T00:00:00"); }
+    else { de.setDate(de.getDate() - (+periodo - 1)); de.setHours(0, 0, 0, 0); }
+    ate = new Date(ate.getTime() + 1000);
+    return { de: de, ate: ate };
+  }
+  var timerPainel = null;
+  function carregarPainel() {
+    clearTimeout(timerPainel);
+    var iv = intervalo();
+    $("atualizado").textContent = "Atualizando…";
+    sb.rpc("admin_dashboard", { p_desde: iv.de.toISOString(), p_ate: iv.ate.toISOString() }).then(function (r) {
+      if (r.error) { $("atualizado").textContent = "Erro: " + r.error.message; return; }
+      desenharPainel(r.data);
+      $("atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " · atualiza sozinho a cada minuto";
+      if (abertas.atual === "painel") timerPainel = setTimeout(carregarPainel, 60000);
+    });
+  }
+
+  function desenharPainel(d) {
+    var k = d.kpis || {}, f = d.funil || [], n = {};
+    f.forEach(function (x) { n[x.id] = x.n; });
+    var compras = Math.max(k.compras || 0, n.compra || 0);
+    var tiles = [
+      ["Visitantes únicos", fmt.format(k.visitantes || 0), fmt.format(k.visualizacoes || 0) + " visualizações", "Pessoas diferentes (por aparelho) que abriram qualquer página sua."],
+      ["Leads cadastrados", fmt.format(k.leads || 0), pctTxt(pct(n.cadastro, n.visitas)) + " de quem visitou o Mapa", "Deixaram nome, e-mail e WhatsApp. Taxa = cadastros ÷ visitantes da página do Mapa."],
+      ["Resgataram o material", fmt.format(n.resultado || 0), pctTxt(pct(n.resultado, n.cadastro)) + " dos leads", "Chegaram à tela de resultado do Mapa."],
+      ["Clicaram no WhatsApp", fmt.format(k.whatsapp || 0), pctTxt(pct(k.whatsapp, n.cadastro)) + " dos leads", "Tocaram no botão de falar com você."],
+      ["Clicaram na oferta", fmt.format(n.oferta || 0), pctTxt(pct(n.oferta, n.resultado)) + " de quem viu o resultado", "Clicaram no botão da oferta ou do checkout."],
+      ["Checkouts iniciados", fmt.format(Math.max(k.checkouts || 0, n.checkout || 0)), "Cakto: dados preenchidos, Pix ou boleto", "Vem do webhook da Cakto (abandono de checkout, Pix ou boleto gerado)."],
+      ["Compras", fmt.format(compras), pctTxt(pct(compras, Math.max(k.checkouts || 0, n.checkout || 0))) + " dos checkouts", "Compras aprovadas na Cakto."],
+      ["Receita", brl.format(+k.receita || 0), compras ? "ticket médio " + brl.format((+k.receita || 0) / compras) : "–", "Soma das compras aprovadas no período."],
+      ["Receita por lead", k.leads ? brl.format((+k.receita || 0) / k.leads) : "–", "quanto vale cada cadastro", "Receita ÷ leads do período. Ajuda a decidir quanto investir para trazer um lead."],
+      ["Tempo até o resultado", k.min_ate_resultado != null ? String(k.min_ate_resultado).replace(".", ",") + " min" : "–", "mediana, do cadastro ao resultado", "Metade das pessoas leva menos que isso."]
+    ];
+    $("kpis").innerHTML = tiles.map(function (t) {
+      return '<div class="kpi"><div class="r">' + esc(t[0]) + ' <span class="dica" title="' + esc(t[3]) + '">?</span></div><div class="v">' + esc(t[1]) + '</div><div class="d">' + esc(t[2]) + "</div></div>";
+    }).join("");
+
+    // ----- Funil -----
+    var ig = d.instagram || [];
+    var todos = ig.concat(f);
+    var topo = Math.max.apply(null, todos.map(function (x) { return x.n; }).concat([1]));
+    var maior = null, maiorPerda = -1;
+    f.forEach(function (x, i) { if (i > 0) { var perda = f[i - 1].n - x.n; if (perda > maiorPerda) { maiorPerda = perda; maior = x.id; } } });
+    function linhas(arr, grupo) {
+      return '<div class="funil-grupo">' + grupo + "</div>" + arr.map(function (x, i) {
+        var ant = i > 0 ? arr[i - 1].n : null;
+        var taxa = ant != null ? pct(x.n, ant) : null;
+        var perda = ant != null ? ant - x.n : null;
+        return '<div class="f-linha' + (x.id === maior && maiorPerda > 0 ? " maior" : "") + '" title="' + esc(x.nome) + ": " + fmt.format(x.n) + (taxa != null ? " · " + pctTxt(taxa) + " da etapa anterior" : "") + '">' +
+          '<div class="f-nome">' + esc(x.nome) + '</div><div class="f-barra"><i style="width:' + (x.n / topo * 100) + '%"></i><b>' + fmt.format(x.n) + "</b></div>" +
+          '<div class="f-taxa">' + (taxa != null ? pctTxt(taxa) + " passaram" : "início") + (perda != null && perda > 0 ? '<span class="perda">−' + fmt.format(perda) + " pararam aqui (" + pctTxt(100 - taxa) + ")</span>" : "") + "</div></div>";
+      }).join("");
+    }
+    var resumo = "";
+    if (n.cadastro) {
+      var nm = (f.filter(function (x) { return x.id === maior; })[0] || {}).nome;
+      resumo = '<div class="f-resumo">Conversão total (visita → compra): <b>' + pctTxt(pct(n.compra, n.visitas)) + "</b> · lead → compra: <b>" + pctTxt(pct(n.compra, n.cadastro)) + "</b>" +
+        (nm && maiorPerda > 0 ? " · Maior perda em número de pessoas: <b>" + esc(nm) + "</b> (" + fmt.format(maiorPerda) + " pessoas)." : "") + "</div>";
+    }
+    $("funil").innerHTML = (ig.some(function (x) { return x.n; }) ? linhas(ig, "Instagram") : "") + linhas(f, "Site e checkout") + resumo +
+      '<p class="nota">As etapas do site acompanham os leads que se cadastraram no período (o que cada um fez depois). Visitas contam visitantes únicos da página do Mapa.</p>';
+
+    // ----- Dia a dia -----
+    var serie = d.serie || [];
+    $("serie").innerHTML = "";
+    [["visitantes", "Visitantes"], ["leads", "Leads"], ["resultados", "Resultados"], ["compras", "Compras"]].forEach(function (m) {
+      $("serie").appendChild(miniLinha(serie, m[0], m[1]));
+    });
+
+    // ----- Abandono por pergunta -----
+    var ab = (d.abandono_perguntas || []).filter(function (x) { return x.n > 0; });
+    var abv = (d.abandono_valores || []);
+    $("abandono").innerHTML = ab.length || abv.length ? barrasPerguntas(ab, "Mapa DISC", 46) + (abv.length ? '<h3 class="mini-tit">Parte 2 · Valores (quem começou e não terminou)</h3>' + barrasPerguntas(abv, "Valores", 24) : "") :
+      '<p class="vazio">Ninguém parou no meio das perguntas neste período.</p>';
+
+    // ----- Checkout -----
+    var ofertas = n.oferta || 0, ck = Math.max(k.checkouts || 0, n.checkout || 0);
+    var linhasCk = [
+      ["Viram o resultado", n.resultado || 0], ["Clicaram na oferta", ofertas], ["Iniciaram o checkout", ck], ["Compraram", compras]
+    ];
+    var topoCk = Math.max(1, linhasCk[0][1], ofertas, ck);
+    $("checkout").innerHTML = '<div class="hb">' + linhasCk.map(function (l) {
+      return '<div class="hb-l" style="grid-template-columns:150px 1fr 46px" title="' + esc(l[0]) + ": " + l[1] + '"><span class="t" style="text-align:left">' + esc(l[0]) + '</span><span class="b"><i style="width:' + (l[1] / topoCk * 100) + '%"></i></span><span class="n">' + fmt.format(l[1]) + "</span></div>";
+    }).join("") + "</div>" +
+      '<table class="mini-tab" style="margin-top:14px"><tr><td>Abandono do checkout</td><td class="num">' + (ck ? pctTxt(100 - pct(compras, ck)) : "–") + "</td></tr>" +
+      "<tr><td>Clique na oferta → compra</td><td class=\"num\">" + pctTxt(pct(compras, ofertas)) + "</td></tr>" +
+      "<tr><td>Reembolsos / chargebacks</td><td class=\"num\">" + fmt.format(k.reembolsos || 0) + "</td></tr>" +
+      "<tr><td>Tempo até a compra (mediana)</td><td class=\"num\">" + (k.horas_ate_compra != null ? String(k.horas_ate_compra).replace(".", ",") + " h" : "–") + "</td></tr></table>" +
+      ((d.vendas || []).length ? '<h3 class="mini-tit">Últimos eventos da Cakto</h3><table class="mini-tab"><tr><th>Quando</th><th>Evento</th><th>Quem</th><th class="num">Valor</th></tr>' +
+        d.vendas.slice(0, 8).map(function (v) { return "<tr><td>" + dataHora(v.created_at) + "</td><td>" + esc(NOME_CAKTO[v.evento] || v.evento) + "</td><td>" + esc(v.nome || v.email || "–") + '</td><td class="num">' + (v.valor != null ? brl.format(v.valor) : "–") + "</td></tr>"; }).join("") + "</table>" :
+        '<p class="nota">Nenhum evento da Cakto ainda. Ligue o webhook em Configurações.</p>');
+
+    // ----- Origens -----
+    var o = d.origens || [];
+    $("origens").innerHTML = o.length ? '<table class="mini-tab"><tr><th>Origem</th><th>Conteúdo</th><th class="num">Leads</th><th class="num">Resultado</th><th class="num">Oferta</th><th class="num">Compras</th></tr>' +
+      o.map(function (x) { return "<tr><td>" + esc(x.origem) + (x.meio !== "-" ? " <small style=\"color:var(--txt3)\">/ " + esc(x.meio) + "</small>" : "") + "</td><td>" + esc(x.conteudo) + '</td><td class="num">' + x.leads + '</td><td class="num">' + x.resultados + " <small>(" + pctTxt(pct(x.resultados, x.leads)) + ')</small></td><td class="num">' + x.ofertas + '</td><td class="num">' + x.compras + "</td></tr>"; }).join("") + "</table>" :
+      '<p class="vazio">Sem leads no período.</p>';
+
+    // ----- Páginas e aparelhos -----
+    var pg = d.paginas || [];
+    $("paginas-acessos").innerHTML = pg.length ? '<table class="mini-tab"><tr><th>Página</th><th class="num">Visualizações</th><th class="num">Visitantes</th></tr>' +
+      pg.map(function (x) { return "<tr><td>" + esc(NOME_PAG[x.pagina] || x.pagina) + '</td><td class="num">' + fmt.format(x.visitas) + '</td><td class="num">' + fmt.format(x.unicos) + "</td></tr>"; }).join("") + "</table>" :
+      '<p class="vazio">Sem acessos registrados no período.</p>';
+    var disp = d.dispositivos || {}, totD = 0; Object.keys(disp).forEach(function (x) { totD += disp[x]; });
+    $("dispositivos").innerHTML = totD ? '<div class="hb">' + Object.keys(disp).sort(function (a, b) { return disp[b] - disp[a]; }).map(function (x) {
+      return '<div class="hb-l" style="grid-template-columns:150px 1fr 46px"><span class="t" style="text-align:left">' + esc(x.replace("·", " · ")) + '</span><span class="b"><i style="width:' + (disp[x] / totD * 100) + '%"></i></span><span class="n">' + pctTxt(pct(disp[x], totD)) + "</span></div>";
+    }).join("") + "</div>" : '<p class="vazio">–</p>';
+  }
+  var NOME_CAKTO = { purchase_approved: "Compra aprovada", checkout_abandonment: "Abandonou o checkout", pix_gerado: "Pix gerado", boleto_gerado: "Boleto gerado", purchase_refused: "Compra recusada", refund: "Reembolso", chargeback: "Chargeback", refund_requested: "Pediu reembolso", picpay_gerado: "PicPay gerado" };
+  var NOME_PAG = { mapa: "Mapa DISC", inicio: "Site principal", vendas: "Página de vendas", checkout: "Checkout (Cakto)" };
+
+  function barrasPerguntas(arr, nome, total) {
+    var max = Math.max.apply(null, arr.map(function (x) { return x.n; }).concat([1]));
+    var tot = arr.reduce(function (s, x) { return s + x.n; }, 0);
+    return '<div class="hb">' + arr.map(function (x) {
+      var rot = x.pergunta === 0 ? "0" : String(x.pergunta);
+      var dica = x.pergunta === 0 ? "Fizeram o cadastro e não responderam nenhuma pergunta" : "Pararam depois da pergunta " + x.pergunta + "/" + total + (x.texto ? ": “" + x.texto + "”" : "");
+      return '<div class="hb-l" title="' + esc(dica) + " · " + x.n + " pessoa(s) · " + pctTxt(pct(x.n, tot)) + '"><span class="t">' + rot + '</span><span class="b"><i style="width:' + (x.n / max * 100) + '%"></i></span><span class="n">' + x.n + "</span></div>";
+    }).join("") + '</div><p class="nota">Número à esquerda = última pergunta respondida (0 = parou antes da primeira). Passe o mouse para ler a pergunta.</p>';
+  }
+
+  /* Gráfico de linha pequeno (uma série, um eixo) com cruz e dica ao passar o mouse. */
+  var tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.body.appendChild(tip);
+  function miniLinha(serie, chave, nome) {
+    var box = document.createElement("div"); box.className = "mult";
+    var tot = serie.reduce(function (s, x) { return s + (x[chave] || 0); }, 0);
+    var W = 300, H = 110, pl = 26, pr = 6, pt = 8, pb = 18;
+    var max = Math.max(1, Math.max.apply(null, serie.map(function (x) { return x[chave] || 0; })));
+    var nice = max <= 4 ? max : Math.ceil(max / 4) * 4;
+    var X = function (i) { return pl + (serie.length <= 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (serie.length - 1)); };
+    var Y = function (v) { return pt + (H - pt - pb) * (1 - v / nice); };
+    var pts = serie.map(function (x, i) { return [X(i), Y(x[chave] || 0)]; });
+    var path = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("");
+    var area = pts.length ? path + "L" + pts[pts.length - 1][0] + "," + Y(0) + "L" + pts[0][0] + "," + Y(0) + "Z" : "";
+    var dia = function (s) { var p = String(s).split("-"); return p[2] + "/" + p[1]; };
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(nome) + " por dia, total " + tot + '">' +
+      [0, .5, 1].map(function (f) { var y = Y(nice * f); return '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '"/><text class="eixo" x="' + (pl - 5) + '" y="' + (y + 3) + '" text-anchor="end">' + Math.round(nice * f) + "</text>"; }).join("") +
+      (serie.length ? '<text class="eixo" x="' + pl + '" y="' + (H - 3) + '">' + dia(serie[0].dia) + '</text><text class="eixo" x="' + (W - pr) + '" y="' + (H - 3) + '" text-anchor="end">' + dia(serie[serie.length - 1].dia) + "</text>" : "") +
+      '<path class="area" d="' + area + '"/><path class="linha" d="' + path + '"/>' +
+      (pts.length === 1 ? '<circle class="ponto" cx="' + pts[0][0] + '" cy="' + pts[0][1] + '" r="4"/>' : "") +
+      '<line class="cruz" y1="' + pt + '" y2="' + (H - pb) + '" x1="-10" x2="-10"/><circle class="ponto foco" r="4.5" cx="-10" cy="-10" style="visibility:hidden"/>' +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg>';
+    box.innerHTML = "<h3>" + esc(nome) + '</h3><div class="tot">' + fmt.format(tot) + "</div>" + svg;
+    var s = box.querySelector("svg"), cruz = s.querySelector(".cruz"), pto = s.querySelector(".foco");
+    function mover(ev) {
+      if (!serie.length) return;
+      var r = s.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W;
+      var i = Math.max(0, Math.min(serie.length - 1, Math.round((x - pl) / ((W - pl - pr) / Math.max(1, serie.length - 1)))));
+      cruz.setAttribute("x1", pts[i][0]); cruz.setAttribute("x2", pts[i][0]);
+      pto.setAttribute("cx", pts[i][0]); pto.setAttribute("cy", pts[i][1]); pto.style.visibility = "visible";
+      tip.innerHTML = esc(new Date(serie[i].dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })) + "<br>" + esc(nome) + ": <b>" + fmt.format(serie[i][chave] || 0) + "</b>";
+      tip.hidden = false; tip.style.left = Math.min(innerWidth - 160, ev.clientX + 12) + "px"; tip.style.top = (ev.clientY - 46) + "px";
+    }
+    s.addEventListener("pointermove", mover);
+    s.addEventListener("pointerdown", mover);
+    s.addEventListener("pointerleave", function () { tip.hidden = true; cruz.setAttribute("x1", -10); cruz.setAttribute("x2", -10); pto.style.visibility = "hidden"; });
+    return box;
+  }
+
+  $("glossario").innerHTML = [
+    ["Taxa entre etapas", "Quantos % de uma etapa chegaram à seguinte. Onde a taxa cai mais é onde mexer primeiro."],
+    ["Maior perda", "A etapa onde mais pessoas param, em número absoluto (não em %). É o critério do Amplitude para achar o maior vazamento."],
+    ["Funil por coorte", "As etapas do site acompanham quem se cadastrou no período, até onde cada pessoa chegou, mesmo que tenha avançado depois."],
+    ["Visitantes únicos", "Contados por aparelho, sem cookies de terceiros. A mesma pessoa em dois aparelhos conta duas vezes."],
+    ["Lead", "Quem deixou nome, e-mail e WhatsApp válidos. O e-mail é conferido no formato e no domínio; o telefone, pelo país."],
+    ["Abandono de checkout", "Checkouts iniciados que não viraram compra. Na média do mercado, cerca de 70% abandonam (Baymard Institute)."],
+    ["Receita por lead", "Quanto cada cadastro rende em vendas. Use para decidir quanto pagar por um lead em anúncios."],
+    ["Mediana de tempo", "Metade das pessoas leva menos que esse tempo. Não é distorcida por quem volta dias depois."],
+    ["Referências de mercado", "Quiz: ~65% de quem começa termina (Interact). Landing pages: mediana de 6,6% (Unbounce) e 11% no Brasil (RD Station). Compare com cautela: o seu funil é diferente."]
+  ].map(function (g) { return "<div><b>" + esc(g[0]) + "</b>" + esc(g[1]) + "</div>"; }).join("");
+
+  /* =================== LEADS =================== */
+  var ETAPAS = [["cadastro", "Cadastrou"], ["perguntas", "Nas perguntas"], ["perguntas_ok", "Terminou as perguntas"], ["resultado", "Viu o resultado"], ["material", "Salvou o PDF"], ["whatsapp", "Chamou no WhatsApp"], ["oferta", "Clicou na oferta"], ["checkout", "Iniciou o checkout"], ["comprou", "Comprou"]];
+  var ETAPA_NOME = {}; ETAPAS.forEach(function (e, i) { ETAPA_NOME[e[0]] = e[1]; });
+  $("l-etapa").innerHTML += ETAPAS.map(function (e) { return '<option value="' + e[0] + '">' + e[1] + "</option>"; }).join("");
+  var leads = [];
+  $("l-busca").oninput = desenharLeads; $("l-etapa").onchange = desenharLeads; $("l-periodo").onchange = carregarLeads;
+  function carregarLeads() {
+    var q = sb.from("leads").select("*").order("created_at", { ascending: false }).limit(2000);
+    var d = $("l-periodo").value;
+    if (d) { var de = new Date(); de.setDate(de.getDate() - +d); q = q.gte("created_at", de.toISOString()); }
+    $("l-total").textContent = "Carregando…";
+    q.then(function (r) { if (r.error) { $("l-total").textContent = "Erro: " + r.error.message; return; } leads = r.data || []; desenharLeads(); });
+  }
+  function filtrados() {
+    var b = $("l-busca").value.trim().toLowerCase(), e = $("l-etapa").value, bd = b.replace(/\D/g, "");
+    return leads.filter(function (l) {
+      if (e && l.etapa !== e) return false;
+      if (!b) return true;
+      return (l.nome || "").toLowerCase().indexOf(b) >= 0 || (l.email || "").indexOf(b) >= 0 || (bd.length >= 3 && (l.telefone || "").indexOf(bd) >= 0);
+    });
+  }
+  function telFmt(t) { return t || ""; }
+  function ondeParou(l) {
+    if (l.comprou_at) return "Comprou" + (l.valor_compra ? " · " + brl.format(l.valor_compra) : "") + (l.produto ? " · " + l.produto : "");
+    if (l.checkout_at) return "Iniciou o checkout e não pagou";
+    if (l.oferta_click_at) return "Clicou na oferta, não iniciou o checkout";
+    if (l.resultado_at) return "Viu o resultado" + (l.combo ? " (" + l.combo + ")" : "") + (l.whatsapp_at ? " e chamou no WhatsApp" : "");
+    if (l.perguntas_ok_at) return "Terminou as perguntas";
+    if (l.perguntas_respondidas || l.ultima_pergunta) {
+      var p = l.parte === "valores" ? "Valores " + l.ultima_pergunta + "/24" : "Pergunta " + (l.ultima_pergunta || l.perguntas_respondidas) + "/" + (l.total_perguntas || 46);
+      return "Parou na " + p + (l.ultima_pergunta_texto ? ": “" + l.ultima_pergunta_texto + "”" : "");
+    }
+    return "Cadastrou e não respondeu nenhuma pergunta";
+  }
+  function jornada(l) {
+    var J = [["C", "Cadastro", l.created_at], ["P", "Perguntas completas", l.perguntas_ok_at], ["R", "Resultado", l.resultado_at], ["W", "WhatsApp", l.whatsapp_at], ["O", "Oferta", l.oferta_click_at], ["K", "Checkout", l.checkout_at], ["$", "Compra", l.comprou_at]];
+    return '<div class="jornada">' + J.map(function (j) { return '<span class="' + (j[2] ? "on" : "") + '" title="' + j[1] + (j[2] ? ": " + dataHora(j[2]) : ": não") + '">' + j[0] + "</span>"; }).join("") + "</div>";
+  }
+  function origem(l) { var u = l.utm || {}; return esc(u.source || "direto") + (u.content ? "<small>" + esc(u.content) + "</small>" : ""); }
+  function desenharLeads() {
+    var L = filtrados();
+    $("l-total").textContent = fmt.format(L.length) + " lead(s)";
+    $("l-tabela").querySelector("tbody").innerHTML = L.length ? L.map(function (l) {
+      var wa = "https://wa.me/" + String(l.telefone || "").replace(/\D/g, "");
+      return '<tr data-id="' + l.id + '"><td><b>' + esc(l.nome) + "</b><small>" + esc(l.pais || "") + "</small></td>" +
+        "<td>" + '<a href="' + wa + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(telFmt(l.telefone)) + "</a><small>" + esc(l.email) + (l.email_ok === false ? " ⚠" : "") + "</small></td>" +
+        "<td>" + dataHora(l.created_at) + "</td>" +
+        '<td><span class="etq e' + (l.etapa_n || 1) + '">' + esc(ETAPA_NOME[l.etapa] || l.etapa) + "</span></td>" +
+        "<td>" + esc(ondeParou(l)) + "<small>última atividade " + dataHora(l.ultima_atividade) + "</small></td>" +
+        "<td>" + jornada(l) + "</td><td>" + origem(l) + "</td></tr>";
+    }).join("") : '<tr><td colspan="7" class="vazio">Nenhum lead encontrado.</td></tr>';
+  }
+  $("l-tabela").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-id]"); if (tr) abrirLead(tr.getAttribute("data-id")); });
+  $("l-csv").onclick = function () {
+    var L = filtrados();
+    var cols = [["nome", "Nome"], ["email", "E-mail"], ["telefone", "Telefone"], ["pais", "País"], ["created_at", "Cadastro"], ["etapa", "Etapa"], ["onde", "Onde parou"], ["combo", "Perfil"], ["resultado_at", "Resultado"], ["pdf_at", "PDF"], ["whatsapp_at", "WhatsApp"], ["oferta_click_at", "Clicou oferta"], ["checkout_at", "Checkout"], ["comprou_at", "Comprou"], ["valor_compra", "Valor"], ["origem", "Origem"], ["conteudo", "Conteúdo (Reel)"]];
+    var linhas = [cols.map(function (c) { return c[1]; })].concat(L.map(function (l) {
+      return cols.map(function (c) {
+        var v = c[0] === "onde" ? ondeParou(l) : c[0] === "etapa" ? ETAPA_NOME[l.etapa] : c[0] === "origem" ? (l.utm || {}).source : c[0] === "conteudo" ? (l.utm || {}).content : /_at$/.test(c[0]) ? (l[c[0]] ? dataHora(l[c[0]]) : "") : l[c[0]];
+        return v == null ? "" : String(v);
+      });
+    }));
+    var csv = "﻿" + linhas.map(function (r) { return r.map(function (v) { return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";"); }).join("\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "leads-mapa-disc-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  };
+
+  var NOME_EV = { page_view: "Abriu a página", lead_form_view: "Viu o formulário", lead: "Fez o cadastro", quiz_start: "Começou o mapa", question: "Respondeu", quiz_complete: "Terminou as perguntas", valores_start: "Começou a Parte 2 (valores)", valores_complete: "Terminou a Parte 2", result_view: "Viu o resultado", result_saved: "Resultado salvo para a devolutiva", pdf: "Salvou o PDF", whatsapp_click: "Clicou no WhatsApp", offer_click: "Clicou na oferta", cta_click: "Clicou num botão", checkout_start: "Iniciou o checkout", purchase: "Comprou", form_error: "Erro no formulário", scroll_50: "Leu metade da página", scroll_90: "Leu a página até o fim" };
+  function abrirLead(id) {
+    var l = leads.filter(function (x) { return x.id === id; })[0]; if (!l) return;
+    $("gaveta").hidden = false;
+    var g = $("gaveta-in");
+    var u = l.utm || {};
+    g.innerHTML = '<button class="bt-link" data-fechar>Fechar ✕</button><h2>' + esc(l.nome) + "</h2>" +
+      '<span class="etq e' + l.etapa_n + '">' + esc(ETAPA_NOME[l.etapa] || l.etapa) + "</span>" +
+      '<dl class="gav-dados"><dt>WhatsApp</dt><dd><a href="https://wa.me/' + String(l.telefone).replace(/\D/g, "") + '" target="_blank" rel="noopener">' + esc(l.telefone) + "</a></dd>" +
+      "<dt>E-mail</dt><dd>" + esc(l.email) + (l.email_ok === false ? " (domínio sem confirmação)" : "") + "</dd>" +
+      "<dt>Cadastro</dt><dd>" + dataHora(l.created_at) + "</dd><dt>Onde está</dt><dd>" + esc(ondeParou(l)) + "</dd>" +
+      "<dt>Origem</dt><dd>" + esc([u.source, u.medium, u.campaign, u.content].filter(Boolean).join(" · ") || "direto") + "</dd>" +
+      "<dt>Aparelho</dt><dd>" + esc(l.dispositivo || "–") + "</dd>" +
+      (l.resultado_id ? '<dt>Resultado</dt><dd><a href="' + BASE + "r.html?id=" + l.resultado_id + '" target="_blank" rel="noopener">abrir o resultado completo ↗</a></dd>' : "") +
+      "</dl>" +
+      '<label class="campo"><span>Anotações</span><textarea id="lead-notas">' + esc(l.notas || "") + '</textarea></label>' +
+      '<div class="gav-acoes"><button class="bt" id="lead-salvar-notas">Salvar anotação</button><button class="bt bt-perigo" id="lead-apagar">Apagar lead (pedido LGPD)</button></div>' +
+      '<h3 class="mini-tit">Linha do tempo</h3><ul class="linha-tempo" id="lead-tempo"><li>Carregando…</li></ul>';
+    g.querySelector("[data-fechar]").onclick = fecharGaveta;
+    $("lead-salvar-notas").onclick = function () {
+      var v = $("lead-notas").value; sb.from("leads").update({ notas: v }).eq("id", id).then(function (r) { if (r.error) return toast("Erro: " + r.error.message); l.notas = v; toast("Anotação salva."); });
+    };
+    $("lead-apagar").onclick = function () {
+      if (!confirm("Apagar " + l.nome + " e todo o histórico dele? Não dá para desfazer.")) return;
+      sb.from("eventos").delete().eq("lead_id", id).then(function () { return sb.from("leads").delete().eq("id", id); }).then(function (r) {
+        if (r.error) return toast("Erro: " + r.error.message);
+        leads = leads.filter(function (x) { return x.id !== id; }); desenharLeads(); fecharGaveta(); toast("Lead apagado.");
+      });
+    };
+    sb.from("eventos").select("created_at,evento,pagina,dados").eq("lead_id", id).order("created_at", { ascending: true }).limit(500).then(function (r) {
+      var ev = r.data || [], out = [], q = null;
+      ev.forEach(function (e) {
+        if (e.evento === "question") { // agrupa respostas seguidas
+          if (q && q.parte === ((e.dados || {}).parte || "disc")) { q.ate = e; return; }
+          q = { parte: (e.dados || {}).parte || "disc", de: e, ate: e }; out.push(q); return;
+        }
+        q = null; out.push(e);
+      });
+      $("lead-tempo").innerHTML = out.length ? out.map(function (e) {
+        if (e.de) {
+          var a = (e.de.dados || {}).n, b = (e.ate.dados || {}).n;
+          return "<li><time>" + dataHora(e.de.created_at) + "</time>Respondeu " + (e.parte === "valores" ? "valores " : "perguntas ") + a + (b !== a ? " a " + b : "") + "</li>";
+        }
+        var extra = e.evento === "purchase" && e.dados ? " · " + (e.dados.valor != null ? brl.format(e.dados.valor) : "") : e.evento === "page_view" ? " · " + (NOME_PAG[e.pagina] || e.pagina) : "";
+        return "<li><time>" + dataHora(e.created_at) + "</time>" + esc(NOME_EV[e.evento] || e.evento) + esc(extra) + "</li>";
+      }).join("") : "<li>Sem eventos.</li>";
+    });
+  }
+  function fecharGaveta() { $("gaveta").hidden = true; }
+  $("gaveta").addEventListener("click", function (e) { if (e.target === $("gaveta")) fecharGaveta(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharGaveta(); });
+
+  /* =================== EDITOR DE PÁGINAS =================== */
+  var ED = { slug: null, conteudo: null, publicado: true, titulo: "", sel: null, sujo: false, lista: [] };
+  var PAGS_FIXAS = [["mapa", "Mapa DISC (funil)"], ["inicio", "Site principal"], ["vendas", "Página de vendas · Mapa VP"]];
+  function urlPagina(slug, previa) {
+    var q = previa ? "previa=1" : "";
+    if (slug === "mapa") return BASE + (q ? "?" + q : "");
+    if (slug === "inicio" || slug === "vendas") return BASE + slug + "/" + (q ? "?" + q : "");
+    return BASE + "p/?s=" + encodeURIComponent(slug) + (q ? "&" + q : "");
+  }
+  function iniciarEditor() {
+    var tipos = SEC.LIVRES;
+    sb.from("paginas").select("slug,titulo,publicado,updated_at").then(function (r) {
+      var db = r.data || [];
+      var lista = PAGS_FIXAS.map(function (p) { return { slug: p[0], titulo: p[1] }; });
+      db.forEach(function (p) { if (!lista.some(function (x) { return x.slug === p.slug; })) lista.push({ slug: p.slug, titulo: p.titulo }); });
+      ED.lista = lista;
+      $("pg-sel").innerHTML = lista.map(function (p) { return '<option value="' + esc(p.slug) + '">' + esc(p.titulo) + "</option>"; }).join("");
+      abrirPagina(lista[0].slug);
+    });
+    $("pg-sel").onchange = function () {
+      if (ED.sujo && !confirm("Há mudanças não salvas. Trocar de página mesmo assim?")) { $("pg-sel").value = ED.slug; return; }
+      abrirPagina($("pg-sel").value);
+    };
+    $("pg-publicada").onchange = function () { ED.publicado = this.checked; sujar(); };
+    $("pg-salvar").onclick = salvarPagina;
+    $("pg-nova").onclick = novaPagina;
+    $("pg-hist").onclick = historico;
+    $("pg-add").onclick = adicionarSecao;
+    [].forEach.call(document.querySelectorAll(".previa-tam button"), function (b) {
+      b.onclick = function () { [].forEach.call(document.querySelectorAll(".previa-tam button"), function (x) { x.classList.toggle("on", x === b); }); ajustarPrevia(); };
+    });
+    window.addEventListener("resize", ajustarPrevia);
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.tipo === "previa-pronta") enviarPrevia();
+    });
+  }
+  function abrirPagina(slug) {
+    ED.slug = slug; ED.sel = null; ED.sujo = false;
+    $("pg-sel").value = slug;
+    sb.from("paginas").select("*").eq("slug", slug).maybeSingle().then(function (r) {
+      var row = r.data;
+      ED.conteudo = C.juntar(slug, row ? row.conteudo : null);
+      ED.publicado = row ? row.publicado : (slug === "mapa");
+      ED.titulo = (row && row.titulo) || (PAGS_FIXAS.filter(function (p) { return p[0] === slug; })[0] || [0, slug])[1];
+      ED.existe = !!row;
+      $("pg-publicada").checked = ED.publicado;
+      $("pg-abrir").href = urlPagina(slug);
+      $("pg-estado").textContent = row ? "Salva em " + dataHora(row.updated_at) + (row.updated_by ? " por " + row.updated_by : "") : "Ainda não salva (mostrando o padrão)";
+      $("pg-estado").classList.remove("sujo");
+      $("pg-salvar").disabled = !!row;
+      var livres = slug !== "mapa";
+      $("pg-add-tipo").innerHTML = (livres ? SEC.LIVRES : ["paragrafo", "beneficios"]).map(function (t) { return '<option value="' + t + '">' + esc(SEC.TIPOS[t].nome) + "</option>"; }).join("");
+      desenharLista(); desenharCampos(); desenharTema();
+      var f = $("previa"); f.src = urlPagina(slug, true); ajustarPrevia();
+    });
+  }
+  function sujar() {
+    ED.sujo = true; $("pg-salvar").disabled = false;
+    $("pg-estado").textContent = "Mudanças não salvas"; $("pg-estado").classList.add("sujo");
+    clearTimeout(sujar.t); sujar.t = setTimeout(enviarPrevia, 180);
+  }
+  function enviarPrevia() {
+    var f = $("previa"); if (!f.contentWindow || !ED.conteudo) return;
+    var s = secPorId(ED.sel);
+    f.contentWindow.postMessage({ tipo: "previa", conteudo: compactar(ED.conteudo), tela: s ? s.grupo : null }, location.origin);
+  }
+  function ajustarPrevia() {
+    var b = document.querySelector(".previa-tam button.on"), w = +(b ? b.getAttribute("data-w") : 390);
+    var m = $("previa-moldura"), f = $("previa"), esc2 = Math.min(1, (m.clientWidth - 2) / w);
+    f.style.width = w + "px"; f.style.transform = "scale(" + esc2 + ")"; f.style.height = (m.clientHeight / esc2) + "px";
+  }
+  function secPorId(id) { return (ED.conteudo && ED.conteudo.secoes || []).filter(function (s) { return s.id === id; })[0] || null; }
+  function resumo(s) {
+    var c = s.campos || {}, t = c.titulo || c.texto || c.selo || c.nome || (c.itens && c.itens[0] && (c.itens[0].titulo || c.itens[0].pergunta || c.itens[0])) || "";
+    var d = document.createElement("div"); d.innerHTML = String(t); return (d.textContent || "").slice(0, 60);
+  }
+  function desenharLista() {
+    var box = $("pg-secoes"), secoes = ED.conteudo.secoes, grupos = ED.conteudo.grupos || [""];
+    var h = "";
+    grupos.forEach(function (g) {
+      var doGrupo = secoes.filter(function (s) { return (s.grupo || "") === g; });
+      if (!doGrupo.length) return;
+      if (g) h += '<div class="grupo-tit">' + esc(g) + "</div>";
+      doGrupo.forEach(function (s, i) {
+        var tipo = SEC.TIPOS[s.tipo] || { nome: s.tipo }, fixo = !!tipo.fixo, oculta = s.visivel === false;
+        h += '<div class="sec-item' + (s.id === ED.sel ? " sel" : "") + (oculta ? " oculta" : "") + '" draggable="true" data-id="' + esc(s.id) + '">' +
+          '<span class="alca" title="Arraste para mudar a ordem">⋮⋮</span>' +
+          '<span class="sec-nome">' + esc(tipo.nome) + "<small>" + esc(resumo(s)) + "</small></span>" +
+          '<button class="ic" data-a="olho" title="' + (fixo ? "Esta seção é obrigatória" : oculta ? "Mostrar seção" : "Esconder seção") + '"' + (fixo ? " disabled" : "") + ">" + (oculta ? ICON.olhoX : ICON.olho) + "</button>" +
+          '<button class="ic" data-a="cima" title="Subir"' + (i === 0 ? " disabled" : "") + ">" + ICON.cima + "</button>" +
+          '<button class="ic" data-a="baixo" title="Descer"' + (i === doGrupo.length - 1 ? " disabled" : "") + ">" + ICON.baixo + "</button>" +
+          (fixo ? "" : '<button class="ic" data-a="dup" title="Duplicar">' + ICON.copia + '</button><button class="ic" data-a="del" title="Excluir">' + ICON.lixo + "</button>") +
+          "</div>";
+      });
+    });
+    box.innerHTML = h;
+    [].forEach.call(box.querySelectorAll(".sec-item"), function (it) {
+      var id = it.getAttribute("data-id");
+      it.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-a]");
+        if (b) { e.stopPropagation(); acao(id, b.getAttribute("data-a")); return; }
+        ED.sel = id; desenharLista(); desenharCampos(); enviarPrevia();
+      });
+      it.addEventListener("dragstart", function (e) { e.dataTransfer.setData("text/plain", id); e.dataTransfer.effectAllowed = "move"; it.classList.add("arrastando"); });
+      it.addEventListener("dragend", function () { it.classList.remove("arrastando"); });
+      it.addEventListener("dragover", function (e) { e.preventDefault(); it.classList.add("alvo"); });
+      it.addEventListener("dragleave", function () { it.classList.remove("alvo"); });
+      it.addEventListener("drop", function (e) {
+        e.preventDefault(); it.classList.remove("alvo");
+        var de = e.dataTransfer.getData("text/plain"); if (!de || de === id) return;
+        var arr = ED.conteudo.secoes, a = secPorId(de), alvo = secPorId(id);
+        if ((a.grupo || "") !== (alvo.grupo || "")) { toast("Só dá para mover dentro da mesma tela."); return; }
+        arr.splice(arr.indexOf(a), 1); arr.splice(arr.indexOf(alvo), 0, a);
+        sujar(); desenharLista();
+      });
+    });
+  }
+  function acao(id, a) {
+    var arr = ED.conteudo.secoes, s = secPorId(id), i = arr.indexOf(s);
+    var mesmo = function (j) { return arr[j] && (arr[j].grupo || "") === (s.grupo || ""); };
+    if (a === "olho") s.visivel = s.visivel === false;
+    if (a === "cima") { var j = i - 1; while (j >= 0 && !mesmo(j)) j--; if (j >= 0) { arr[i] = arr[j]; arr[j] = s; } }
+    if (a === "baixo") { var k = i + 1; while (k < arr.length && !mesmo(k)) k++; if (k < arr.length) { arr[i] = arr[k]; arr[k] = s; } }
+    if (a === "dup") { var c = JSON.parse(JSON.stringify(s)); c.id = s.tipo + "-" + Date.now().toString(36); arr.splice(i + 1, 0, c); ED.sel = c.id; }
+    if (a === "del") { if (!confirm("Excluir a seção \"" + (SEC.TIPOS[s.tipo] || {}).nome + "\"?")) return; arr.splice(i, 1); if (ED.sel === id) ED.sel = null; }
+    sujar(); desenharLista(); desenharCampos();
+  }
+  function adicionarSecao() {
+    var t = $("pg-add-tipo").value, tipo = SEC.TIPOS[t];
+    var campos = {}; tipo.campos.forEach(function (c) { campos[c.k] = c.t === "lista" || c.t === "itens" ? [] : c.t === "bool" ? false : c.t === "numero" ? 40 : ""; });
+    if (campos.titulo !== undefined) campos.titulo = "Novo título";
+    var sel = secPorId(ED.sel), grupo = sel ? sel.grupo : (ED.conteudo.grupos || [""])[0];
+    var nova = { id: t + "-" + Date.now().toString(36), tipo: t, grupo: grupo || "", visivel: true, campos: campos, estilo: {} };
+    var arr = ED.conteudo.secoes, pos = sel ? arr.indexOf(sel) + 1 : arr.length;
+    arr.splice(pos, 0, nova); ED.sel = nova.id;
+    sujar(); desenharLista(); desenharCampos();
+  }
+
+  function desenharCampos() {
+    var box = $("pg-campos"), s = secPorId(ED.sel);
+    if (!s) { box.innerHTML = '<p class="vazio">Escolha uma seção à esquerda para editar. Use o olho para esconder, as setas (ou arraste) para mudar a ordem.</p>'; return; }
+    var tipo = SEC.TIPOS[s.tipo] || { nome: s.tipo, campos: [] };
+    box.innerHTML = "<h3>" + esc(tipo.nome) + '</h3><p class="tipo">' + (s.grupo ? esc(s.grupo) + " · " : "") + (s.visivel === false ? "escondida" : "visível") + "</p>";
+    var form = document.createElement("div");
+    tipo.campos.forEach(function (c) { form.appendChild(campoUI(c, s.campos, function () { sujar(); desenharListaLeve(); })); });
+    box.appendChild(form);
+    var fs = document.createElement("fieldset"); fs.innerHTML = "<legend>Aparência desta seção</legend>";
+    if (!s.estilo) s.estilo = {};
+    SEC.ESTILO.forEach(function (c) {
+      if (ED.slug === "mapa" && c.k === "fundo") return;
+      if (ED.slug === "mapa" && c.k === "espaco") return;
+      fs.appendChild(campoUI(c, s.estilo, sujar));
+    });
+    box.appendChild(fs);
+    if (s.tipo === "oferta") box.insertAdjacentHTML("beforeend", '<p class="ajuda">A oferta só aparece no resultado quando está visível (olho aberto) e tem link. O link recebe sozinho o código do lead (sck) e as UTMs, para a venda da Cakto cair no lead certo.</p>');
+  }
+  function desenharListaLeve() { clearTimeout(desenharListaLeve.t); desenharListaLeve.t = setTimeout(desenharLista, 400); }
+
+  function campoUI(c, obj, mudou) {
+    var w = document.createElement("label"); w.className = "campo";
+    var v = obj[c.k];
+    var span = '<span>' + esc(c.l) + "</span>";
+    if (c.t === "texto" || c.t === "url" || c.t === "numero") {
+      w.innerHTML = span + '<input type="' + (c.t === "numero" ? "number" : c.t === "url" ? "url" : "text") + '">';
+      var i = w.querySelector("input"); i.value = v == null ? "" : v;
+      if (c.t === "url") i.placeholder = "https://";
+      i.oninput = function () { obj[c.k] = c.t === "numero" ? +i.value : i.value; mudou(); };
+    } else if (c.t === "area" || c.t === "rico") {
+      w.innerHTML = span + "<textarea rows=\"3\"></textarea>" + (c.t === "rico" ? '<p class="ajuda">&lt;em&gt;destaque&lt;/em&gt; · &lt;b&gt;negrito&lt;/b&gt; · &lt;br&gt; quebra linha</p>' : "");
+      var t = w.querySelector("textarea"); t.value = v == null ? "" : v;
+      t.oninput = function () { obj[c.k] = t.value; mudou(); };
+    } else if (c.t === "lista") {
+      w.innerHTML = span + '<textarea rows="4"></textarea><p class="ajuda">Um item por linha.</p>';
+      var tl = w.querySelector("textarea"); tl.value = (v || []).join("\n");
+      tl.oninput = function () { obj[c.k] = tl.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); mudou(); };
+    } else if (c.t === "bool") {
+      w.className = "chk campo"; w.innerHTML = '<input type="checkbox"> ' + esc(c.l);
+      var cb = w.querySelector("input"); cb.checked = !!v; cb.onchange = function () { obj[c.k] = cb.checked; mudou(); };
+    } else if (c.t === "escolha") {
+      w.innerHTML = span + "<select>" + c.op.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>"; }).join("") + "</select>";
+      var se = w.querySelector("select"); se.value = v || c.op[0][0]; se.onchange = function () { obj[c.k] = se.value; mudou(); };
+    } else if (c.t === "cor") {
+      w.innerHTML = span + '<div class="campo-cor"><input type="color"><input type="text" placeholder="padrão"><button type="button" class="bt-link">limpar</button></div>';
+      var pc = w.querySelector("input[type=color]"), tx = w.querySelector("input[type=text]");
+      pc.value = /^#[0-9a-f]{6}$/i.test(v || "") ? v : "#000000"; tx.value = v || "";
+      pc.oninput = function () { tx.value = pc.value; obj[c.k] = pc.value; mudou(); };
+      tx.oninput = function () { if (C.corOk(tx.value) || !tx.value) { obj[c.k] = tx.value; if (/^#[0-9a-f]{6}$/i.test(tx.value)) pc.value = tx.value; mudou(); } };
+      w.querySelector("button").onclick = function (e) { e.preventDefault(); tx.value = ""; obj[c.k] = ""; mudou(); };
+    } else if (c.t === "itens") {
+      w = document.createElement("div"); w.className = "campo"; w.innerHTML = span;
+      if (!Array.isArray(obj[c.k])) obj[c.k] = [];
+      var lista = obj[c.k];
+      var desenhar = function () {
+        [].slice.call(w.querySelectorAll(".item-sub, .bt")).forEach(function (x) { x.remove(); });
+        lista.forEach(function (it, idx) {
+          var bx = document.createElement("div"); bx.className = "item-sub";
+          c.sub.forEach(function (sc) {
+            var long = /texto|resposta|depoimento/i.test(sc.k);
+            bx.insertAdjacentHTML("beforeend", '<label class="campo" style="margin:0"><span>' + esc(sc.l) + "</span>" + (long ? '<textarea rows="2" data-k="' + sc.k + '"></textarea>' : '<input type="text" data-k="' + sc.k + '">') + "</label>");
+          });
+          [].forEach.call(bx.querySelectorAll("[data-k]"), function (inp) { var k = inp.getAttribute("data-k"); inp.value = it[k] || ""; inp.oninput = function () { it[k] = inp.value; mudou(); }; });
+          var ac = document.createElement("div"); ac.className = "acoes";
+          ac.innerHTML = '<button type="button" class="ic" data-m="-1" title="Subir">' + ICON.cima + '</button><button type="button" class="ic" data-m="1" title="Descer">' + ICON.baixo + '</button><button type="button" class="ic" data-m="x" title="Remover">' + ICON.lixo + "</button>";
+          ac.onclick = function (e) {
+            var b = e.target.closest("button"); if (!b) return; var m = b.getAttribute("data-m");
+            if (m === "x") lista.splice(idx, 1); else { var j = idx + +m; if (j < 0 || j >= lista.length) return; lista[idx] = lista[j]; lista[j] = it; }
+            mudou(); desenhar();
+          };
+          bx.appendChild(ac); w.appendChild(bx);
+        });
+        var add = document.createElement("button"); add.type = "button"; add.className = "bt"; add.textContent = "+ Adicionar";
+        add.onclick = function () { var n = {}; c.sub.forEach(function (sc) { n[sc.k] = ""; }); lista.push(n); mudou(); desenhar(); };
+        w.appendChild(add);
+      };
+      desenhar();
+    }
+    return w;
+  }
+
+  function desenharTema() {
+    var box = $("pg-tema"); box.innerHTML = "";
+    if (!ED.conteudo.tema) ED.conteudo.tema = {};
+    SEC.TEMA.forEach(function (t) { box.appendChild(campoUI({ k: t.k, l: t.l + " (padrão " + t.d + ")", t: "cor" }, ED.conteudo.tema, sujar)); });
+  }
+
+  function compactar(c) {
+    return {
+      titulo: c.titulo, tema: c.tema || {}, seo: c.seo || {},
+      secoes: c.secoes.map(function (s) { return { id: s.id, tipo: s.tipo, grupo: s.grupo || "", visivel: s.visivel !== false, campos: s.campos || {}, estilo: s.estilo || {} }; })
+    };
+  }
+  function salvarPagina() {
+    var bt = $("pg-salvar"); bt.disabled = true; bt.textContent = "Salvando…";
+    sb.from("paginas").upsert({ slug: ED.slug, titulo: ED.titulo, conteudo: compactar(ED.conteudo), publicado: ED.publicado }, { onConflict: "slug" }).select().single().then(function (r) {
+      bt.textContent = "Salvar e publicar";
+      if (r.error) { bt.disabled = false; toast("Não salvou: " + r.error.message); return; }
+      ED.sujo = false; ED.existe = true;
+      $("pg-estado").textContent = "Salva às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + (ED.publicado ? " · no ar" : " · não publicada");
+      $("pg-estado").classList.remove("sujo");
+      toast(ED.publicado ? "Salvo e no ar. Quem abrir a página já vê a nova versão." : "Salvo (a página não está publicada).");
+    });
+  }
+  function novaPagina() {
+    var nome = prompt("Nome da nova página (ex.: Mapa VP · infoproduto):"); if (!nome) return;
+    var slug = nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+    if (!slug || ED.lista.some(function (p) { return p.slug === slug; })) { toast("Já existe uma página com esse nome."); return; }
+    var base = JSON.parse(JSON.stringify(SEC.PADRAO.vendas));
+    base.titulo = nome;
+    sb.from("paginas").insert({ slug: slug, titulo: nome, conteudo: compactar(base), publicado: false }).then(function (r) {
+      if (r.error) return toast("Erro: " + r.error.message);
+      ED.lista.push({ slug: slug, titulo: nome });
+      $("pg-sel").insertAdjacentHTML("beforeend", '<option value="' + esc(slug) + '">' + esc(nome) + "</option>");
+      abrirPagina(slug); toast("Página criada (ainda não publicada). Endereço: " + urlPagina(slug));
+    });
+  }
+  function historico() {
+    $("gaveta").hidden = false;
+    var g = $("gaveta-in");
+    g.innerHTML = '<button class="bt-link" data-fechar>Fechar ✕</button><h2>Histórico</h2><p class="nota">Cada vez que você salva, a versão anterior fica guardada aqui.</p><ul class="hist-lista" id="hist"><li>Carregando…</li></ul>';
+    g.querySelector("[data-fechar]").onclick = fecharGaveta;
+    sb.from("paginas_historico").select("id,salvo_em,salvo_por,conteudo").eq("slug", ED.slug).order("salvo_em", { ascending: false }).limit(40).then(function (r) {
+      var h = r.data || [];
+      $("hist").innerHTML = h.length ? h.map(function (x, i) { return "<li><span>" + dataHora(x.salvo_em) + "<small style=\"display:block;color:var(--txt3)\">" + esc(x.salvo_por || "") + '</small></span><button class="bt" data-i="' + i + '">Restaurar</button></li>'; }).join("") : "<li>Nenhuma versão anterior ainda.</li>";
+      [].forEach.call($("hist").querySelectorAll("[data-i]"), function (b) {
+        b.onclick = function () { ED.conteudo = C.juntar(ED.slug, h[+b.getAttribute("data-i")].conteudo); ED.sel = null; sujar(); desenharLista(); desenharCampos(); desenharTema(); fecharGaveta(); toast("Versão restaurada no editor. Clique em Salvar para publicar."); };
+      });
+    });
+  }
+
+  /* =================== CONFIGURAÇÕES =================== */
+  function montarConfig() {
+    $("url-cakto").textContent = CFG.supabaseUrl + "/functions/v1/cakto-webhook";
+    $("snippet").textContent = '<script src="' + BASE + 'js/funil.js" data-pagina="nome-da-pagina" defer></script>';
+    $("links").innerHTML = [["Mapa DISC", urlPagina("mapa")], ["Site principal", urlPagina("inicio")], ["Página de vendas", urlPagina("vendas")], ["Painel", BASE + "admin/"],
+      ["Link do Mapa para a bio (com UTM)", BASE + "?utm_source=instagram&utm_medium=bio&utm_campaign=mapa"]].map(function (l) {
+      return '<li>' + esc(l[0]) + ': <a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[1]) + "</a></li>";
+    }).join("");
+  }
+  [].forEach.call(document.querySelectorAll("[data-copiar]"), function (b) {
+    b.onclick = function () { var t = $(b.getAttribute("data-copiar")).textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("Copiado."); }, function () { prompt("Copie:", t); }); };
+  });
+  $("f-senha").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var a = $("nova-senha").value, b = $("nova-senha2").value, m = $("senha-msg");
+    if (a !== b) { m.hidden = false; m.className = "erro"; m.textContent = "As senhas não são iguais."; return; }
+    sb.auth.updateUser({ password: a }).then(function (r) {
+      m.hidden = false;
+      if (r.error) { m.className = "erro"; m.textContent = "Não consegui trocar: " + r.error.message; return; }
+      m.className = "ok"; m.textContent = "Senha trocada."; $("f-senha").reset();
+    });
+  });
+
+  iniciar();
+})();

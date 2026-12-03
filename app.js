@@ -33,15 +33,18 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function show(id) {
-    ["welcome", "chat", "result"].forEach(function (s) { $(s).classList.toggle("active", s === id); });
+    ["welcome", "cadastro", "chat", "result"].forEach(function (s) { var e = $(s); if (e) e.classList.toggle("active", s === id); });
     window.scrollTo(0, 0);
   }
 
   /* ---------- Roteiro linear do chat ---------- */
   var steps = [];
   arr(D.intro).forEach(function (t) { steps.push({ type: "msg", text: t }); });
-  steps.push({ type: "msg", text: D.askName || "Qual é o seu primeiro nome?" });
-  steps.push({ type: "name" });
+  // com o formulário de cadastro (js/mapa-pagina.js) o nome já vem de lá
+  if (!window.MapaCadastro) {
+    steps.push({ type: "msg", text: D.askName || "Qual é o seu primeiro nome?" });
+    steps.push({ type: "name" });
+  }
   // gênero da linguagem: f | m | n (resolve {g:masculino|feminino|neutro} em data.js e valores.js)
   var GENDER_OPTS = [["f", "Feminino"], ["m", "Masculino"], ["n", "Prefiro não informar"]];
   steps.push({ type: "msg", text: D.askGender || "Como você prefere que eu me refira a você?" });
@@ -296,6 +299,7 @@
           busy = true; b.classList.add("sel");
           A[st.q.id] = i + 1; save();
           if (st.n === 1) track(F === flow1 ? "first_answer" : "valores_first_answer");
+          track("question", { n: st.n, total: F.questions.length, texto: String(Gx(st.q.text)).slice(0, 160), parte: F === flow1 ? "disc" : "valores" });
           setTimeout(function () {
             composer.hidden = true;
             addBubble("me", esc(label));
@@ -344,16 +348,19 @@
       onPrint: function () { track("pdf"); }
     };
     var r;
+    if (!state.email) { var ce = $("cad-email"); if (ce && ce.value) { state.email = ce.value.trim().toLowerCase(); save(); } }
     if (state.paid && state.resultId) {
       r = MR.mount($("result"), resultOpts);           // pago: relatório completo
+      track("result_view", { combo: r && r.sum ? r.sum.combo || null : null, valores: !!resultOpts.valores, pago: true });
     } else {
       r = MR.compute(resultOpts);                       // não pago: prévia + embaçado + CTA
       MR.mountPreview($("result"), Object.assign({}, resultOpts, {
         hasValores: !!resultOpts.valores, email: state.email || "", onCheckout: checkout
       }));
-      track("preview_view");
+      track("preview_view", { combo: r && r.sum ? r.sum.combo || null : null });
       checkPaid();
     }
+    if (window.MapaPagina) window.MapaPagina.oferta($("result"));
     $("btn-redo").addEventListener("click", function () {
       var keep = { name: state.name, consent: state.consent, share: state.share, utm: state.utm, g: state.g, email: state.email };
       wipe(); state.g = keep.g; state.name = keep.name; state.email = keep.email; state.consent = keep.consent; state.share = keep.share; state.utm = keep.utm; save(); openChat();
@@ -446,7 +453,7 @@
         if (!j || !j.id) throw new Error("resposta sem id");
         state.resultId = j.id; save();
         if (resultOpts && state.paid) MR.attachLink($("result"), resultOpts, MR.resultUrl(j.id, state.g || "n"));
-        track("result_saved");
+        track("result_saved", { resultado_id: j.id });
         postValores();
       })
       .catch(function (e) { clearTimeout(timer); sending = false; console.warn("[Mapa] resultado não foi salvo:", e && e.message || e); });
@@ -470,7 +477,8 @@
   }
   var consent = $("consent"), share = $("consent-share"), btnStart = $("btn-start");
   var minutes = Math.max(2, Math.round(questions.length * 8 / 60));
-  $("w-time").textContent = "Cerca de " + minutes + " minutos, em formato de conversa";
+  if (window.MapaPagina) window.MapaPagina.minutos(minutes);
+  else if ($("w-time")) $("w-time").textContent = "Cerca de " + minutes + " minutos, em formato de conversa";
   consent.checked = !!state.consent;
   if (share) {
     share.checked = !!state.share;
@@ -484,12 +492,17 @@
     renderResult(); show("result");
   } else if (hasProgress) {
     var area = $("start-area");
-    btnStart.textContent = "Continuar de onde parei";
+    btnStart.textContent = (window.MapaPagina && window.MapaPagina.texto("botao_inicio", "continuar")) || "Continuar de onde parei";
+    btnStart.setAttribute("data-alterado", "1");
     var redo = el("button", "btn btn-ghost btn-block", "Começar do zero");
     redo.setAttribute("data-needs-consent", ""); redo.disabled = !consent.checked;
     redo.addEventListener("click", function () {
       var keep = { share: share ? share.checked : false, utm: state.utm };
-      wipe(); setG(); state.consent = new Date().toISOString(); state.share = keep.share; state.utm = keep.utm; save(); openChatAnimated();
+      wipe(); setG(); state.consent = new Date().toISOString(); state.share = keep.share; state.utm = keep.utm;
+      if (window.MapaCadastro && window.MapaCadastro.feito()) state.name = window.MapaCadastro.primeiroNome();
+      save();
+      if (window.MapaCadastro && !window.MapaCadastro.feito()) return window.MapaCadastro.abrir(function (n) { state.name = n; save(); openChatAnimated(); });
+      openChatAnimated();
     });
     area.appendChild(redo);
   }
@@ -498,8 +511,12 @@
     if (!state.consent) state.consent = new Date().toISOString();
     state.share = share ? share.checked : false;
     save();
-    track("start");
-    openChatAnimated();
+    var go = function () { track("start"); openChatAnimated(); };
+    if (window.MapaCadastro && !window.MapaCadastro.feito()) {
+      return window.MapaCadastro.abrir(function (primeiroNome) { if (primeiroNome) { state.name = primeiroNome; save(); } go(); });
+    }
+    if (window.MapaCadastro && !state.name) { state.name = window.MapaCadastro.primeiroNome(); save(); }
+    go();
   });
   track("view");
 })();

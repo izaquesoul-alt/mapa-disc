@@ -1,0 +1,41 @@
+/* Cadastro (nome, e-mail, WhatsApp) + oferta no resultado */
+#cadastro { min-height: var(--vh); flex-direction: column; align-items: center; justify-content: center; padding: 28px 22px 32px; }
+.cad-inner { max-width: 440px; }
+.cad-voltar { font-size: 13px; text-decoration: none; margin-bottom: 22px; display: inline-block; padding: 6px 0; }
+.cad-titulo { font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 9vw, 46px); line-height: 1.02; margin: 0 0 12px; }
+.cad-titulo em { color: var(--gold); }
+.cad-sub { margin-bottom: 22px; }
+.cad-form { display: grid; gap: 4px; }
+.cad-campo label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin: 0 0 7px; }
+.cad-input { position: relative; }
+.cad-form input, .cad-form select {
+  width: 100%; min-height: 54px; padding: 0 44px 0 16px; border-radius: 14px; font: inherit; font-size: 16px;
+  color: var(--text); background: var(--card); border: 1.5px solid var(--line-soft); outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.cad-form select { padding: 0 10px; appearance: none; -webkit-appearance: none; cursor: pointer; font-size: 15px; }
+.cad-form input:focus, .cad-form select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 164, 92, .18); }
+.cad-form input::placeholder { color: var(--dim); }
+.tel-row { display: grid; grid-template-columns: minmax(104px, 38%) 1fr; gap: 8px; }
+.tel-row input { padding-right: 16px; }
+.cad-ok { position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: var(--emerald-hi); opacity: 0; transform: scale(.6); transition: .18s; pointer-events: none; }
+.cad-ok svg { width: 20px; height: 20px; display: block; }
+.cad-campo.ok .cad-ok { opacity: 1; transform: none; }
+.cad-campo.ok input { border-color: rgba(47, 179, 138, .55); }
+.cad-campo.erro input, .cad-campo.erro select { border-color: #E0866F; }
+.cad-msg { min-height: 20px; margin: 6px 2px 8px; font-size: 13px; line-height: 1.4; color: #F0A592; }
+.cad-msg .linkish { font-size: 13px; color: var(--gold-hi); font-weight: 600; }
+.cad-form .btn { margin-top: 8px; }
+.cad-form .btn[disabled] { opacity: .6; }
+.cad-erro { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(224, 134, 111, .12); color: #F6B8A8; font-size: 14px; }
+.cad-aviso { margin-top: 16px; }
+
+/* Oferta no resultado */
+.oferta-box { border-color: rgba(228, 196, 127, .45) !important; }
+.of-itens { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; gap: 8px; text-align: left; }
+.of-itens li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; }
+.of-itens svg { flex: none; width: 18px; height: 18px; color: var(--emerald-hi); margin-top: 2px; }
+.of-preco { font-size: 15px; color: var(--muted); margin: 10px 0 14px; }
+.of-preco s { opacity: .7; }
+.of-preco b { font-size: 26px; color: var(--gold-hi); font-family: var(--serif); font-weight: 400; }
+[data-sec][hidden] { display: none !important; }
