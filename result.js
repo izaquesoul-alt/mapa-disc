@@ -1,4 +1,4 @@
-/* Mapa DISC · result.js — módulo compartilhado da TELA DE RESULTADO.
+/* Mapa VP · result.js — módulo compartilhado da TELA DE RESULTADO.
    Usado por index.html (app.js), r.html (resultado salvo) e painel.html.
    Lê textos e regras de window.MAPA_DATA (data.js). Expõe window.MapaResult. */
 (function () {
@@ -293,7 +293,7 @@
   function inviteHTML() {
     if (!V || !V.invite) return "";
     var iv = V.invite;
-    return '<section class="val-invite no-print" id="val-invite"><div class="eyebrow">Parte 2 · opcional</div><h2>' + esc(iv.title || "") + "</h2>" +
+    return '<section class="val-invite no-print" id="val-invite"><div class="eyebrow">Mapa VP · Parte 2 · Valores motivadores</div><h2>' + esc(iv.title || "") + "</h2>" +
       "<p>" + richText(iv.text || "") + "</p>" +
       '<button type="button" class="btn btn-gold btn-block" data-val-start>' + esc(iv.cta || "Começar") + "</button>" +
       '<button type="button" class="linkish" data-val-skip>' + esc(iv.skip || "Agora não") + "</button></section>";
@@ -411,17 +411,17 @@
     });
 
     var h = '<div class="res">';
-    h += '<div class="print-head"><span>Mapa DISC · ' + esc(nome) + " · " + esc(fmtDate(o.date)) + "</span><span>@izaquetrindade_</span></div>";
+    h += '<div class="print-head"><span>Mapa VP · ' + esc(nome) + " · " + esc(fmtDate(o.date)) + "</span><span>@izaquetrindade_</span></div>";
     if (sum.disc) {
       var d = sum.disc, od = sum.discOrder || D.disc.order(d), combo = sum.combo || od[0];
       var st = D.disc.styles[od[0]] || {};
       var comboName = combo.split("").map(function (k) { return (D.disc.styles[k] || {}).label || k; }).join("-");
-      h += '<header class="res-hero"><div class="eyebrow">Mapa DISC · ' + esc(nome) + "</div>" +
+      h += '<header class="res-hero"><div class="eyebrow">Mapa VP · ' + esc(nome) + "</div>" +
         "<h1>" + esc(D.disc.title || "Seu perfil DISC") + "</h1>" +
         '<div class="disc-seal" style="--c:' + esc(st.color || "#C9A45C") + '"><span class="seal-k">' + esc(combo) + '</span><span class="seal-n">' + esc(comboName) + "</span></div>" +
         '<div class="summary">' + richText(sum.text || "") + "</div>" + actionsHTML(o.link) + "</header>" + (o.invite ? inviteHTML() : "");
       h += '<div class="grid grid-2">' +
-        '<section class="card"><div class="eyebrow">Seu mapa DISC</div><h2>Como você age</h2><p class="lead">Quanto maior a área, mais presente o estilo. Os fatores acima da linha de ' + corte() + ' pontos formam o seu perfil. O ponto dourado mostra para onde o seu jeito tende.</p>' +
+        '<section class="card"><div class="eyebrow">Mapa VP · Parte 1 · Perfil comportamental DISC</div><h2>Como você age</h2><p class="lead">Quanto maior a área, mais presente o estilo. Os fatores acima da linha de ' + corte() + ' pontos formam o seu perfil. O ponto dourado mostra para onde o seu jeito tende.</p>' +
         '<div class="radar-wrap">' + discSVG(d, od, combo) + "</div>" +
         '<ul class="disc-legend">' + ["D", "I", "S", "C"].map(function (k) {
           var s = D.disc.styles[k] || {};
@@ -490,7 +490,7 @@
 
   /* Cabeçalho/rodapé de cada página do PDF (margens da página, Chrome 131+). */
   function setPrintMeta(nome, date) {
-    // cabeçalho "Mapa DISC · nome · data" fica no fluxo (.print-head), para funcionar também no Safari;
+    // cabeçalho "Mapa VP · nome · data" fica no fluxo (.print-head), para funcionar também no Safari;
     // rodapé e número de página nas margens (Chrome/Edge 131+)
     var css = '@page{size:A4;margin:14mm 13mm 17mm;' +
       '@bottom-left{content:"Ferramenta de autoconhecimento. Não substitui acompanhamento psicológico. · @izaquetrindade_";font:7pt Montserrat,Arial,sans-serif;color:#6b7a73}' +
@@ -591,12 +591,12 @@
     var st = (od && D.disc.styles[od[0]]) || (combo && D.disc.styles[combo[0]]) || {};
     var comboName = comboNames(combo);
     var h = '<div class="res res-preview">';
-    h += '<header class="res-hero"><div class="eyebrow">Mapa DISC · ' + esc(nome) + "</div>" +
+    h += '<header class="res-hero"><div class="eyebrow">Mapa VP · ' + esc(nome) + "</div>" +
       "<h1>" + esc(D.disc && D.disc.title || "Seu perfil DISC") + "</h1>" +
       (combo ? '<div class="disc-seal" style="--c:' + esc(st.color || "#C9A45C") + '"><span class="seal-k">' + esc(combo) + '</span><span class="seal-n">' + esc(comboName) + "</span></div>" : "") +
       '<div class="summary">' + richText(text || "") + "</div></header>" + (o.invite ? inviteHTML() : "");
     // "Como você age": só as 2 primeiras linhas aparecem
-    h += '<section class="card peek"><div class="eyebrow">Seu mapa DISC</div><h2>Como você age</h2>' +
+    h += '<section class="card peek"><div class="eyebrow">Mapa VP · Parte 1 · Perfil comportamental DISC</div><h2>Como você age</h2>' +
       '<p class="lead peek-2">' + esc(st.text || st.eixo || "Quanto maior a área, mais presente o estilo. Os fatores acima da linha de " + corte() + " pontos formam o seu perfil.") + "</p></section>";
     h += '<div class="locked"><div class="blurred" aria-hidden="true">' + fakeBlock() + "</div>" + paywallHTML(o) + "</div>";
     h += '<p class="disclaimer">' + ICON.info + "<span>" + esc(D.disclaimer || "Ferramenta de autoconhecimento. Não substitui acompanhamento psicológico.") + "</span></p>";

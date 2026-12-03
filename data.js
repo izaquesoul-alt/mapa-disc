@@ -1,5 +1,5 @@
 /* =====================================================================
-   MAPA DISC · data.js (conteúdo REAL, v2 — 24/11/2026)
+   MAPA VP · data.js (conteúdo REAL, v2 — 24/11/2026)
    ---------------------------------------------------------------------
    Base científica (ver "01 - Pesquisa cientifica.md" no vault):
    • Big Five: Mini-IPIP, 20 itens (Donnellan, Oswald, Baird & Lucas,
@@ -24,8 +24,8 @@ window.MAPA_DATA = {
 
   intro: [
     "Oi! Aqui é o Izaque. 👋",
-    "Que bom que você veio fazer o seu <b>Mapa DISC</b>.",
-    "Ele mostra o seu <b>perfil comportamental DISC</b> e, por baixo dele, as suas emoções. As perguntas vêm do <b>IPIP</b>, o banco científico internacional de itens de personalidade, usado em pesquisas do mundo inteiro.",
+    "Que bom que você veio fazer o seu <b>Mapa VP</b>.",
+    "O Mapa VP é a análise do seu <b>perfil comportamental DISC</b> (como você age) e dos seus <b>valores motivadores</b> (o que te move). Começamos pelo DISC. As perguntas vêm do <b>IPIP</b>, o banco científico internacional de itens de personalidade, usado em pesquisas do mundo inteiro.",
     "Não existe resposta certa ou errada. Responda pensando em como você <b>realmente é hoje</b>, não em como gostaria de ser.",
     "São 46 frases rápidas, uns 6 minutos. Se precisar parar, eu guardo o seu progresso."
   ],
@@ -36,7 +36,7 @@ window.MAPA_DATA = {
   ],
   outro: [
     "Pronto, {nome}. Você foi até o fim, e isso já diz muito sobre você. 💛",
-    "Estou cruzando as suas 46 respostas e montando o seu Mapa DISC…"
+    "Estou cruzando as suas 46 respostas e montando o seu Mapa VP…"
   ],
 
   likert: [
@@ -409,11 +409,11 @@ window.MAPA_DATA = {
     return { title: "Perfil " + combo + " · " + nomes, text: t, short: short, disc: d, discOrder: o, combo: combo, comboInfo: comb, comboKey: chave };
   },
 
-  disclaimer: "O Mapa DISC é uma ferramenta de autoconhecimento. O perfil DISC é calculado a partir de itens do International Personality Item Pool (IPIP, domínio público) pelos eixos do circumplexo interpessoal (McCrae & Costa, 1989), junto com o modelo dos Cinco Grandes Fatores (Mini-IPIP, Donnellan et al., 2006) e as facetas emocionais do IPIP-NEO. Não é teste psicológico, avaliação psicológica nem diagnóstico, e não substitui o acompanhamento de psicólogo ou psiquiatra. As faixas são provisórias, sem normas brasileiras publicadas. Se você está em sofrimento intenso, procure um profissional de saúde ou ligue 188 (CVV, gratuito, 24h).",
+  disclaimer: "O Mapa VP é uma ferramenta de autoconhecimento. O perfil DISC é calculado a partir de itens do International Personality Item Pool (IPIP, domínio público) pelos eixos do circumplexo interpessoal (McCrae & Costa, 1989), junto com o modelo dos Cinco Grandes Fatores (Mini-IPIP, Donnellan et al., 2006) e as facetas emocionais do IPIP-NEO. Não é teste psicológico, avaliação psicológica nem diagnóstico, e não substitui o acompanhamento de psicólogo ou psiquiatra. As faixas são provisórias, sem normas brasileiras publicadas. Se você está em sofrimento intenso, procure um profissional de saúde ou ligue 188 (CVV, gratuito, 24h).",
 
   whatsapp: {
     number: "5521969013920",
-    text: "Oi, Izaque! Sou {nome} e acabei de fazer o meu Mapa DISC. Deu {perfil}. Quero me compreender melhor."
+    text: "Oi, Izaque! Sou {nome} e acabei de fazer o meu Mapa VP. Meu perfil DISC deu {perfil}. Quero me compreender melhor."
   },
 
   cta: "{g:Compreenda mais a si mesmo|Compreenda mais a si mesma|Compreenda-se melhor}"

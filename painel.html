@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Painel · Mapa DISC</title>
+<title>Painel · Mapa VP</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#060D0A">
@@ -58,7 +58,7 @@
 
   /* ---------- Login ---------- */
   function showLogin(err) {
-    app.innerHTML = '<div class="pnl-login"><div class="eyebrow">Mapa DISC</div><h1 class="serif" style="font-size:40px;margin:8px 0">Painel</h1>' +
+    app.innerHTML = '<div class="pnl-login"><div class="eyebrow">Mapa VP</div><h1 class="serif" style="font-size:40px;margin:8px 0">Painel</h1>' +
       '<p style="color:var(--muted)">Abra pelo link com a chave ou cole a chave aqui. Ela fica salva só neste navegador.</p>' +
       (err ? '<p class="pnl-err">' + esc(err) + "</p>" : "") +
       '<form id="lf"><input id="lk" type="password" autocomplete="off" placeholder="Chave do painel" aria-label="Chave do painel"><button class="btn btn-gold" type="submit">Entrar</button></form></div>';
@@ -80,7 +80,7 @@
     var combos = {}; items.forEach(function (x) { if (x.combo) combos[x.combo] = (combos[x.combo] || 0) + 1; });
     var vmain = {}; items.forEach(function (x) { var v = valMain(x); if (v) vmain[v] = (vmain[v] || 0) + 1; });
     app.innerHTML = '<div class="pnl">' +
-      '<div class="pnl-top"><div><div class="eyebrow">Mapa DISC · painel do Izaque</div><h1>Resultados recebidos</h1></div>' +
+      '<div class="pnl-top"><div><div class="eyebrow">Mapa VP · painel do Izaque</div><h1>Resultados recebidos</h1></div>' +
       '<div class="pnl-stats"><div class="stat"><b>' + items.length + '</b><span>no total</span></div><div class="stat"><b>' + lastWeek + '</b><span>nos últimos 7 dias</span></div><div class="stat"><b>' + items.filter(function (x) { return x.pay_status === "paid"; }).length + '</b><span>relatórios pagos</span></div></div></div>' +
       '<div class="pnl-filters"><input id="q" type="search" placeholder="Buscar por nome" aria-label="Buscar por nome">' +
       '<select id="fc" aria-label="Filtrar por perfil DISC"><option value="">Todos os perfis</option>' +
@@ -140,7 +140,7 @@
   function alertBox(t) { app.innerHTML = '<div class="page-msg"><p>' + esc(t) + '</p><p><button class="btn btn-ghost" id="bk2">Voltar</button></p></div>'; document.getElementById("bk2").onclick = loadList; }
   function answersHTML(x) {
     var a = x.answers || {};
-    var h = '<div class="print-head"><span>Mapa DISC · ' + esc(x.nome || "") + " · respostas · " + esc(MR.fmtDate(x.created_at)) + "</span><span>@izaquetrindade_</span></div>";
+    var h = '<div class="print-head"><span>Mapa VP · ' + esc(x.nome || "") + " · respostas · " + esc(MR.fmtDate(x.created_at)) + "</span><span>@izaquetrindade_</span></div>";
     h += '<div class="section-title"><h2>Respostas (' + Object.keys(a).length + " de " + (D.questions || []).length + ")</h2></div>";
     h += '<p style="color:var(--muted);font-size:13px;margin:-6px 0 12px">Escala: 1 = discordo totalmente · 5 = concordo totalmente. Itens invertidos entram no escore como 6 − resposta.</p><div class="answers">';
     h += (D.questions || []).map(function (q, i) {

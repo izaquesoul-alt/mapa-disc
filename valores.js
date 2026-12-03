@@ -1,5 +1,5 @@
 /* =====================================================================
-   MAPA DISC · valores.js — Parte 2: VALORES MOTIVADORES (v2, completa)
+   MAPA VP · valores.js — Parte 2: VALORES MOTIVADORES (v2, completa)
    ---------------------------------------------------------------------
    Base teórica: os 6 valores de Eduard Spranger (Lebensformen, 1914/1928),
    na leitura usada em Análise de Perfil Comportamental (definições
@@ -29,8 +29,8 @@ window.VALORES_DATA = {
   version: "valores-2",
 
   invite: {
-    title: "Quer ir mais fundo?",
-    text: "O DISC mostra <b>como</b> você age. Agora descubra <b>por que</b> você age: os seus <b>valores motivadores</b>, aquilo que realmente te move. São 24 frases rápidas, uns 3 minutos.",
+    title: "Agora, os seus valores motivadores",
+    text: "O seu Mapa VP tem duas partes. O DISC mostrou <b>como</b> você age. A Parte 2, da Teoria dos Valores Motivadores, mostra <b>por que</b> você age: aquilo que realmente te move. São 24 frases rápidas, uns 3 minutos.",
     cta: "Descobrir meus valores",
     skip: "Agora não"
   },

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu resultado · Mapa DISC</title>
+<title>Meu resultado · Mapa VP</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#060D0A">
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
-<main id="result" class="screen active" aria-label="Resultado do Mapa DISC">
+<main id="result" class="screen active" aria-label="Resultado do Mapa VP">
   <div class="page-msg" id="msg"><div class="spinner" aria-hidden="true"></div><p>Carregando o resultado…</p></div>
 </main>
 <script src="data.js?v=16"></script>
@@ -24,8 +24,8 @@
   var MR = window.MapaResult, root = document.getElementById("result");
   var qs = new URLSearchParams(location.search), id = qs.get("id") || "", g = qs.get("g") || "";
   function fail(title, text) {
-    root.innerHTML = '<div class="page-msg"><div class="eyebrow">Mapa DISC</div><h1>' + MR.esc(title) + "</h1><p>" + MR.esc(text) +
-      '</p><p style="margin-top:22px"><a class="btn btn-gold" href="./">Fazer o meu Mapa DISC</a></p></div>';
+    root.innerHTML = '<div class="page-msg"><div class="eyebrow">Mapa VP</div><h1>' + MR.esc(title) + "</h1><p>" + MR.esc(text) +
+      '</p><p style="margin-top:22px"><a class="btn btn-gold" href="./">Fazer o meu Mapa VP</a></p></div>';
   }
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("Link incompleto", "Este link de resultado não está completo. Confira se ele foi copiado inteiro.");
   var ctrl = window.AbortController ? new AbortController() : null;
@@ -39,9 +39,9 @@
     })
     .then(function (x) {
       if (!x || !x.id) throw { nf: true };
-      document.title = "Mapa DISC · " + (x.nome || "Resultado");
+      document.title = "Mapa VP · " + (x.nome || "Resultado");
       MR.setGender(g || (x.utm && x.utm.genero) || "n");
-      var foot = '<a href="./">Fazer o meu Mapa DISC</a><a href="relatorio.html">Meu relatório</a><a href="privacidade.html">Privacidade</a>';
+      var foot = '<a href="./">Fazer o meu Mapa VP</a><a href="relatorio.html">Meu relatório</a><a href="privacidade.html">Privacidade</a>';
       if (x.paid && x.scores) {
         MR.rememberId(id);
         MR.mount(root, {

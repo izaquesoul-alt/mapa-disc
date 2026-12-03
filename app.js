@@ -1,4 +1,4 @@
-/* Mapa DISC · app.js — motor genérico do chat + resultado.
+/* Mapa VP · app.js — motor genérico do chat + resultado.
    Lê tudo de window.MAPA_DATA (data.js). Não edite textos aqui. */
 (function () {
   "use strict";
@@ -66,7 +66,7 @@
   arr(D.outro).forEach(function (t) { steps.push({ type: "msg", text: t }); });
   steps.push({ type: "end" });
 
-  /* Fluxos do chat: F = fluxo atual. flow1 = Mapa DISC; flow2 = Parte 2 (valores.js), opcional. */
+  /* Fluxos do chat: F = fluxo atual. flow1 = Mapa VP parte 1 (DISC); flow2 = Parte 2 (valores.js), opcional. */
   var flow1 = { steps: steps, questions: questions, likert: LIKERT, ans: function () { return state.answers; }, end: function (a) { finish(a); } };
   var V = window.VALORES_DATA, flow2 = null;
   function valState() { if (!state.val || typeof state.val !== "object") state.val = { answers: {}, done: false }; if (!state.val.answers) state.val.answers = {}; return state.val; }
