@@ -343,15 +343,58 @@
       onWhatsApp: function () { track("whatsapp_click"); },
       onPrint: function () { track("pdf"); }
     };
-    var r = MR.mount($("result"), resultOpts);
+    var r;
+    if (state.paid && state.resultId) {
+      r = MR.mount($("result"), resultOpts);           // pago: relatório completo
+    } else {
+      r = MR.compute(resultOpts);                       // não pago: prévia + embaçado + CTA
+      MR.mountPreview($("result"), Object.assign({}, resultOpts, {
+        hasValores: !!resultOpts.valores, email: state.email || "", onCheckout: checkout
+      }));
+      track("preview_view");
+      checkPaid();
+    }
     $("btn-redo").addEventListener("click", function () {
-      var keep = { name: state.name, consent: state.consent, share: state.share, utm: state.utm, g: state.g };
-      wipe(); state.g = keep.g; state.name = keep.name; state.consent = keep.consent; state.share = keep.share; state.utm = keep.utm; save(); openChat();
+      var keep = { name: state.name, consent: state.consent, share: state.share, utm: state.utm, g: state.g, email: state.email };
+      wipe(); state.g = keep.g; state.name = keep.name; state.email = keep.email; state.consent = keep.consent; state.share = keep.share; state.utm = keep.utm; save(); openChat();
     });
     $("btn-erase").addEventListener("click", function () { wipe(); location.reload(); });
     if (state.share && !state.resultId) sendResult(r);
     else postValores();
     return r;
+  }
+
+  /* ---------- Relatório pago (Cakto) ---------- */
+  function resultBody(r) {
+    var sum = r.sum, ctx = r.ctx, disc = null;
+    if (sum.disc) { disc = {}; ["D", "I", "S", "C"].forEach(function (k) { disc[k] = Math.round(sum.disc[k] * 10) / 10; }); }
+    return {
+      nome: state.name, version: D.version || "", combo: sum.combo || null, perfil: sum.short || "",
+      scores: ctx.scores, bands: ctx.bands, disc: disc, answers: state.answers,
+      utm: Object.assign({}, state.utm || {}, { genero: state.g || "n" })
+    };
+  }
+  function checkout(email, done) {
+    state.email = email; save();
+    track("checkout_click");
+    var vs = valState(), vals = vs.done ? MR.valoresCompute(vs.answers) : null;
+    var body = state.resultId ? { id: state.resultId } : resultBody(MR.compute(resultOpts));
+    body.email = email;
+    if (vals) { body.valores = vals; body.answers_valores = vs.answers; }
+    MR.startCheckout(body, function (fail, id) {
+      if (id) { state.resultId = id; if (vals) vs.posted = true; save(); }
+      done(fail);
+    });
+  }
+  /* Se já existe um resultado salvo, confere se foi pago e, se sim, abre o relatório completo. */
+  var checking = false;
+  function checkPaid() {
+    if (checking || !state.resultId || !window.fetch) return;
+    checking = true;
+    fetch(MR.API + "?id=" + encodeURIComponent(state.resultId))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (x) { checking = false; if (x && x.paid) { state.paid = true; save(); track("paid_view"); renderResult(); } })
+      .catch(function () { checking = false; });
   }
 
   /* ---------- Parte 2 · Valores motivadores ---------- */
@@ -393,13 +436,7 @@
   function sendResult(r) {
     if (sending || !MR || !window.fetch) return;
     sending = true;
-    var sum = r.sum, ctx = r.ctx, disc = null;
-    if (sum.disc) { disc = {}; ["D", "I", "S", "C"].forEach(function (k) { disc[k] = Math.round(sum.disc[k] * 10) / 10; }); }
-    var body = {
-      consent: true, nome: state.name, version: D.version || "", combo: sum.combo || null, perfil: sum.short || "",
-      scores: ctx.scores, bands: ctx.bands, disc: disc, answers: state.answers,
-      utm: Object.assign({}, state.utm || {}, { genero: state.g || "n" }) // gênero vai em utm.genero (sem migração na API)
-    };
+    var body = resultBody(r); body.consent = true; // gênero vai em utm.genero (sem migração na API)
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
     fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
@@ -408,7 +445,7 @@
         clearTimeout(timer); sending = false;
         if (!j || !j.id) throw new Error("resposta sem id");
         state.resultId = j.id; save();
-        if (resultOpts) MR.attachLink($("result"), resultOpts, MR.resultUrl(j.id, state.g || "n"));
+        if (resultOpts && state.paid) MR.attachLink($("result"), resultOpts, MR.resultUrl(j.id, state.g || "n"));
         track("result_saved");
         postValores();
       })

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu relatório completo · Mapa DISC</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060D0A">
+<link rel="preload" href="fonts/Montserrat-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/InstrumentSerif-Italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230C3B2E' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='32' fill='%23E4C47F'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=16">
+</head>
+<body>
+<main id="result" class="screen active" aria-label="Meu relatório completo">
+  <div class="access">
+    <div class="page-msg" id="checking"><div class="spinner" aria-hidden="true"></div><p id="checking-t">Procurando o seu relatório…</p></div>
+    <div class="pw-box" id="box" hidden>
+      <div class="eyebrow">Mapa DISC · relatório completo</div>
+      <h1>Abrir meu relatório</h1>
+      <p>Digite o <b>e-mail</b> e o <b>celular</b> que você usou no pagamento.</p>
+      <form class="pw-form" id="f" novalidate>
+        <label for="email">E-mail da compra</label>
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" required>
+        <label for="tel">Celular da compra (com DDD)</label>
+        <input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(21) 99999-9999" required>
+        <button type="submit" class="btn btn-gold btn-block">Abrir meu relatório</button>
+        <p class="pw-err" role="alert" hidden></p>
+        <p class="pw-note">O Pix costuma ser confirmado em segundos; o cartão, em alguns minutos. Se não encontrar, tente de novo daqui a pouco ou fale com o Izaque no <a href="https://wa.me/5521969013920?text=Oi%2C%20Izaque!%20Paguei%20o%20relat%C3%B3rio%20do%20Mapa%20DISC%20e%20n%C3%A3o%20consigo%20abrir.">WhatsApp</a>.</p>
+      </form>
+    </div>
+    <p class="pw-note" style="margin-top:22px"><a href="./">Ainda não fiz o Mapa DISC</a> · <a href="privacidade.html#relatorio">Privacidade</a></p>
+  </div>
+</main>
+<script src="data.js?v=16"></script>
+<script src="valores.js?v=16"></script>
+<script src="result.js?v=16"></script>
+<script>
+(function () {
+  var MR = window.MapaResult, $ = function (i) { return document.getElementById(i); };
+  // ids deste aparelho: compras feitas aqui + resultado salvo do Mapa
+  var ids = MR.rememberedIds().slice();
+  try {
+    Object.keys(localStorage).forEach(function (k) {
+      if (k.indexOf("mapaEmocional:") === 0) { var s = JSON.parse(localStorage.getItem(k)); if (s && s.resultId && ids.indexOf(s.resultId) < 0) ids.push(s.resultId); if (s && s.email) $("email").value = s.email; }
+    });
+  } catch (e) {}
+  function get(id) { return fetch(MR.API + "?id=" + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function open(id) { MR.rememberId(id); location.replace("r.html?id=" + encodeURIComponent(id)); }
+  function showForm() { $("checking").hidden = true; $("box").hidden = false; }
+  var tries = 0;
+  function look() {
+    if (!ids.length || !window.fetch) return showForm();
+    Promise.all(ids.map(get)).then(function (list) {
+      var paid = list.filter(function (x) { return x && x.paid; })[0];
+      if (paid) return open(paid.id);
+      var pending = list.some(function (x) { return x && x.pay_status === "pending"; });
+      // acabou de pagar neste aparelho: espera a confirmação da Cakto (até ~2 min)
+      if (pending && tries++ < 30) { $("checking-t").textContent = "Confirmando o seu pagamento… isso leva poucos segundos."; return setTimeout(look, 4000); }
+      showForm();
+    });
+  }
+  look();
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = document.querySelector(".pw-err"), btn = this.querySelector("button");
+    var email = $("email").value.trim().toLowerCase(), tel = $("tel").value.replace(/\D/g, "");
+    err.hidden = true;
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) { err.textContent = "Confira o e-mail."; err.hidden = false; return; }
+    if (tel.length < 10) { err.textContent = "Digite o celular com DDD."; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = "Procurando…";
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "acesso", email: email, celular: tel }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.j && x.j.id) return open(x.j.id);
+        btn.disabled = false; btn.textContent = "Abrir meu relatório";
+        err.textContent = x.s === 429 ? "Muitas tentativas. Espere alguns minutos e tente de novo."
+          : "Ainda não encontramos um pagamento confirmado com esse e-mail e celular. Confira se são os mesmos usados no pagamento.";
+        err.hidden = false;
+      })
+      .catch(function () { btn.disabled = false; btn.textContent = "Abrir meu relatório"; err.textContent = "Sem conexão. Tente de novo."; err.hidden = false; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -8,16 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#060D0A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230C3B2E' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='32' fill='%23E4C47F'%3EM%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <style>
   .pnl-detail .cta-box .btn, .pnl-detail .pdf-box { display: none; }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="data.js?v=15"></script>
-<script src="valores.js?v=15"></script>
-<script src="result.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="valores.js?v=16"></script>
+<script src="result.js?v=16"></script>
 <script>
 (function () {
   "use strict";
@@ -81,7 +81,7 @@
     var vmain = {}; items.forEach(function (x) { var v = valMain(x); if (v) vmain[v] = (vmain[v] || 0) + 1; });
     app.innerHTML = '<div class="pnl">' +
       '<div class="pnl-top"><div><div class="eyebrow">Mapa DISC · painel do Izaque</div><h1>Resultados recebidos</h1></div>' +
-      '<div class="pnl-stats"><div class="stat"><b>' + items.length + '</b><span>no total</span></div><div class="stat"><b>' + lastWeek + '</b><span>nos últimos 7 dias</span></div></div></div>' +
+      '<div class="pnl-stats"><div class="stat"><b>' + items.length + '</b><span>no total</span></div><div class="stat"><b>' + lastWeek + '</b><span>nos últimos 7 dias</span></div><div class="stat"><b>' + items.filter(function (x) { return x.pay_status === "paid"; }).length + '</b><span>relatórios pagos</span></div></div></div>' +
       '<div class="pnl-filters"><input id="q" type="search" placeholder="Buscar por nome" aria-label="Buscar por nome">' +
       '<select id="fc" aria-label="Filtrar por perfil DISC"><option value="">Todos os perfis</option>' +
       Object.keys(combos).sort().map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + " (" + combos[c] + ")</option>"; }).join("") + "</select>" +
@@ -102,7 +102,7 @@
     if (!rows.length) { list.innerHTML = '<p class="pnl-empty">Nenhum resultado.</p>'; return; }
     list.innerHTML = rows.map(function (x) {
       return '<button class="pnl-row" type="button" data-id="' + esc(x.id) + '"><span class="nm">' + esc(x.nome || "(sem nome)") + '</span><span class="cb">' + esc(x.combo || "—") + "</span>" +
-        '<span class="mt"><span>' + esc(when(x.created_at)) + "</span><span>Emoções: <em>" + esc(topEmo(x.scores)) + "</em></span><span>Valores (top 2): <em>" + esc(valTop(x) || "—") + "</em></span><span>Origem: <em>" + esc(origin(x.utm)) + "</em></span><span>Gênero: <em>" + esc(gen(x.utm)) + "</em></span></span></button>";
+        '<span class="mt"><span>' + esc(when(x.created_at)) + "</span><span>Emoções: <em>" + esc(topEmo(x.scores)) + "</em></span><span>Valores (top 2): <em>" + esc(valTop(x) || "—") + "</em></span><span>Origem: <em>" + esc(origin(x.utm)) + "</em></span><span>Gênero: <em>" + esc(gen(x.utm)) + "</em></span><span>Relatório: <em>" + esc(x.pay_status === "paid" ? "PAGO" : x.pay_status === "pending" ? "foi ao pagamento" : x.pay_status === "refunded" ? "reembolsado" : "—") + "</em></span></span></button>";
     }).join("");
     [].forEach.call(list.querySelectorAll(".pnl-row"), function (b) { b.onclick = function () { openItem(b.getAttribute("data-id")); }; });
   }

@@ -540,12 +540,121 @@
     if (box) { var tmp = document.createElement("div"); tmp.innerHTML = actionsHTML(link); box.parentNode.replaceChild(tmp.firstChild, box); wire(root, o); }
   }
 
+  /* ---------- Relatório pago (Cakto): prévia grátis + embaçado + CTA ----------
+     O texto embaçado é FALSO (só forma visual): o conteúdo real nunca vai para a tela antes do pagamento. */
+  var CHECKOUT = "https://pay.cakto.com.br/3c33f6z_1407300";   // link do produto "Relatório completo Mapa DISC" (R$ 37)
+  var PRICE = "R$ 37";
+  var IDS_KEY = "mapaDisc:compras";
+  function rememberId(id) {
+    try { var a = JSON.parse(localStorage.getItem(IDS_KEY) || "[]"); if (a.indexOf(id) < 0) a.unshift(id); localStorage.setItem(IDS_KEY, JSON.stringify(a.slice(0, 5))); } catch (e) {}
+  }
+  function rememberedIds() { try { return JSON.parse(localStorage.getItem(IDS_KEY) || "[]") || []; } catch (e) { return []; } }
+  var FAKE = [
+    ["Seu estilo principal", "Este trecho do relatório explica com detalhes a forma como você toma decisões, se relaciona com as pessoas e reage quando o ambiente muda de ritmo."],
+    ["Seu perfil combinado", "A combinação dos seus fatores mostra forças que aparecem juntas, os pontos de atenção e o tipo de ambiente onde você rende mais."],
+    ["Personalidade e emoções", "Os seus traços de personalidade e a intensidade de cada padrão emocional, com o gráfico completo e a leitura de cada um."],
+    ["Pontos fortes e cuidados", "Onde você se destaca, o que pede cuidado e o que isso pode impactar na sua vida, no trabalho e nos relacionamentos."]
+  ];
+  function fakeBlock() {
+    return FAKE.map(function (f) {
+      return '<section class="card"><div class="eyebrow">' + esc(f[0]) + "</div><h2>" + esc(f[0]) + '</h2><p class="lead">' + esc(f[1]) + "</p>" +
+        '<div class="fake-lines"><i></i><i></i><i></i><i class="s"></i></div><div class="fake-bars"><b style="width:82%"></b><b style="width:64%"></b><b style="width:47%"></b><b style="width:71%"></b></div><p>' + esc(f[1]) + " " + esc(f[1]) + "</p></section>";
+    }).join("");
+  }
+  function lockIcon() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'; }
+  function paywallHTML(o) {
+    return '<div class="paywall" id="paywall"><div class="pw-box">' +
+      '<div class="pw-lock" aria-hidden="true">' + lockIcon() + "</div>" +
+      '<h2><a href="#pw-form" class="pw-link" data-pw-open>Acesse o restante do relatório aqui</a></h2>' +
+      '<p class="pw-sub">Seu estilo, perfil combinado, emoções, pontos fortes e cuidados' + (o.hasValores ? ", valores motivadores" : "") + '. Tudo liberado, sem nada embaçado.</p>' +
+      '<button type="button" class="btn btn-gold btn-block" data-pw-open>Liberar meu relatório completo · ' + esc(PRICE) + "</button>" +
+      '<form class="pw-form" id="pw-form" novalidate hidden>' +
+      '<label for="pw-email">Seu melhor e-mail (o link do relatório chega nele)</label>' +
+      '<input id="pw-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" required value="' + esc(o.email || "") + '">' +
+      '<button type="submit" class="btn btn-gold btn-block">Ir para o pagamento · ' + esc(PRICE) + "</button>" +
+      '<p class="pw-err" role="alert" hidden></p>' +
+      '<p class="pw-note">Pix ou cartão, pagamento seguro pela Cakto. Use o mesmo e-mail no pagamento: depois da confirmação, o link do relatório completo chega nele.</p>' +
+      "</form>" +
+      '<p class="pw-note"><a href="relatorio.html">Já paguei: abrir meu relatório</a></p>' +
+      "</div></div>";
+  }
+  /* o = {nome, scores|answers|summaryText, combo, disc, date, invite, hasValores, email, onCheckout(email, done)} */
+  function previewHTML(o) {
+    var nome = o.nome || "", d = o.disc, combo = o.combo || "", text = o.summaryText;
+    var od = null;
+    if (o.scores || o.answers) {
+      var r = compute(o); text = r.sum.text; if (r.sum.disc) { d = r.sum.disc; od = r.sum.discOrder || D.disc.order(d); combo = r.sum.combo || od[0]; }
+    }
+    if (!od && discOk(d)) od = D.disc.order(d);
+    if (!combo && od) combo = od[0];
+    var st = (od && D.disc.styles[od[0]]) || (combo && D.disc.styles[combo[0]]) || {};
+    var comboName = comboNames(combo);
+    var h = '<div class="res res-preview">';
+    h += '<header class="res-hero"><div class="eyebrow">Mapa DISC · ' + esc(nome) + "</div>" +
+      "<h1>" + esc(D.disc && D.disc.title || "Seu perfil DISC") + "</h1>" +
+      (combo ? '<div class="disc-seal" style="--c:' + esc(st.color || "#C9A45C") + '"><span class="seal-k">' + esc(combo) + '</span><span class="seal-n">' + esc(comboName) + "</span></div>" : "") +
+      '<div class="summary">' + richText(text || "") + "</div></header>" + (o.invite ? inviteHTML() : "");
+    // "Como você age": só as 2 primeiras linhas aparecem
+    h += '<section class="card peek"><div class="eyebrow">Seu mapa DISC</div><h2>Como você age</h2>' +
+      '<p class="lead peek-2">' + esc(st.text || st.eixo || "Quanto maior a área, mais presente o estilo. Os fatores acima da linha de " + corte() + " pontos formam o seu perfil.") + "</p></section>";
+    h += '<div class="locked"><div class="blurred" aria-hidden="true">' + fakeBlock() + "</div>" + paywallHTML(o) + "</div>";
+    h += '<p class="disclaimer">' + ICON.info + "<span>" + esc(D.disclaimer || "Ferramenta de autoconhecimento. Não substitui acompanhamento psicológico.") + "</span></p>";
+    if (o.footerHTML) h += '<nav class="res-foot no-print">' + o.footerHTML + "</nav>";
+    return h + "</div>";
+  }
+  function mountPreview(root, o) {
+    root.innerHTML = previewHTML(o);
+    wire(root, o);
+    var f = root.querySelector("#pw-form"), err = root.querySelector(".pw-err");
+    [].forEach.call(root.querySelectorAll("[data-pw-open]"), function (b) {
+      b.onclick = function (e) {
+        e.preventDefault();
+        var openBtn = root.querySelector("button[data-pw-open]"); if (openBtn) openBtn.hidden = true;
+        f.hidden = false; if (o.onOpen) o.onOpen();
+        var i = root.querySelector("#pw-email"); i.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(function () { i.focus(); }, 350);
+      };
+    });
+    if (f) f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var inp = f.querySelector("input"), btn = f.querySelector("button"), email = inp.value.trim().toLowerCase();
+      err.hidden = true;
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) { err.textContent = "Confira o e-mail: ele precisa estar completo, como nome@gmail.com."; err.hidden = false; inp.focus(); return; }
+      var old = btn.textContent; btn.disabled = true; btn.textContent = "Abrindo o pagamento…";
+      o.onCheckout(email, function (fail) {
+        btn.disabled = false; btn.textContent = old;
+        if (fail) { err.textContent = fail; err.hidden = false; }
+      });
+    });
+  }
+  /* POST do checkout. payload: {id?} ou o resultado completo. Redireciona para a Cakto. */
+  function startCheckout(payload, done) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+    payload.action = "checkout"; payload.consent_buy = true;
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { clearTimeout(timer); return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        var j = x.j || {};
+        if (!x.ok || !j.id) throw new Error(j.error || "erro");
+        rememberId(j.id);
+        if (j.paid) { location.href = resultUrl(j.id, GENDER); return; }
+        done && done(null, j.id);
+        var t = encodeURIComponent(j.callback), em = encodeURIComponent(payload.email || "");
+        location.href = CHECKOUT + (CHECKOUT.indexOf("?") < 0 ? "?" : "&") + "callback=" + t + "&sck=" + t + (em ? "&email=" + em : "");
+      })
+      .catch(function (e) {
+        clearTimeout(timer);
+        done && done(e && e.message === "e-mail inválido" ? "Confira o e-mail digitado." : "Não deu para abrir o pagamento agora. Verifique a internet e tente de novo.");
+      });
+  }
+
   window.MapaResult = {
     API: API, SITE: SITE, LIKERT: LIKERT,
     G: G, setGender: setGender, gender: function () { return GENDER; }, GENDER_LABEL: GENDER_LABEL,
     esc: esc, isInApp: isInApp, fmtDate: fmtDate, resultUrl: resultUrl,
     scoreAnswers: scoreAnswers, compute: compute, waHref: waHref,
     html: html, mount: mount, attachLink: attachLink, setPrintMeta: setPrintMeta,
-    VALORES: V, valoresCompute: valoresCompute, valoresRead: valoresRead, valoresTopNames: valoresTopNames, valoresHTML: valoresHTML
+    VALORES: V, valoresCompute: valoresCompute, valoresRead: valoresRead, valoresTopNames: valoresTopNames, valoresHTML: valoresHTML,
+    previewHTML: previewHTML, mountPreview: mountPreview, startCheckout: startCheckout, rememberId: rememberId, rememberedIds: rememberedIds, CHECKOUT: CHECKOUT, PRICE: PRICE
   };
 })();
