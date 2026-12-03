@@ -172,7 +172,7 @@
     // ----- Abandono por pergunta -----
     var ab = (d.abandono_perguntas || []).filter(function (x) { return x.n > 0; });
     var abv = (d.abandono_valores || []);
-    $("abandono").innerHTML = ab.length || abv.length ? barrasPerguntas(ab, "Mapa DISC", 46) + (abv.length ? '<h3 class="mini-tit">Parte 2 · Valores (quem começou e não terminou)</h3>' + barrasPerguntas(abv, "Valores", 24) : "") :
+    $("abandono").innerHTML = ab.length || abv.length ? barrasPerguntas(ab, "Mapa VP · Parte 1 (DISC)", 46) + (abv.length ? '<h3 class="mini-tit">Parte 2 · Valores (quem começou e não terminou)</h3>' + barrasPerguntas(abv, "Valores", 24) : "") :
       '<p class="vazio">Ninguém parou no meio das perguntas neste período.</p>';
 
     // ----- Checkout -----
@@ -209,7 +209,7 @@
     }).join("") + "</div>" : '<p class="vazio">–</p>';
   }
   var NOME_CAKTO = { purchase_approved: "Compra aprovada", checkout_abandonment: "Abandonou o checkout", pix_gerado: "Pix gerado", boleto_gerado: "Boleto gerado", purchase_refused: "Compra recusada", refund: "Reembolso", chargeback: "Chargeback", refund_requested: "Pediu reembolso", picpay_gerado: "PicPay gerado" };
-  var NOME_PAG = { mapa: "Mapa DISC", inicio: "Site principal", vendas: "Página de vendas", checkout: "Checkout (Cakto)" };
+  var NOME_PAG = { mapa: "Mapa VP", inicio: "Site principal", vendas: "Página de vendas", checkout: "Checkout (Cakto)" };
 
   function barrasPerguntas(arr, nome, total) {
     var max = Math.max.apply(null, arr.map(function (x) { return x.n; }).concat([1]));
@@ -392,7 +392,7 @@
 
   /* =================== EDITOR DE PÁGINAS =================== */
   var ED = { slug: null, conteudo: null, publicado: true, titulo: "", sel: null, sujo: false, lista: [] };
-  var PAGS_FIXAS = [["mapa", "Mapa DISC (funil)"], ["inicio", "Site principal"], ["vendas", "Página de vendas · Mapa VP"]];
+  var PAGS_FIXAS = [["mapa", "Mapa VP (funil)"], ["inicio", "Site principal"], ["vendas", "Página de vendas · Mapa VP"]];
   function urlPagina(slug, previa) {
     var q = previa ? "previa=1" : "";
     if (slug === "mapa") return BASE + (q ? "?" + q : "");
@@ -664,7 +664,7 @@
   function montarConfig() {
     $("url-cakto").textContent = CFG.supabaseUrl + "/functions/v1/cakto-webhook";
     $("snippet").textContent = '<script src="' + BASE + 'js/funil.js" data-pagina="nome-da-pagina" defer></script>';
-    $("links").innerHTML = [["Mapa DISC", urlPagina("mapa")], ["Site principal", urlPagina("inicio")], ["Página de vendas", urlPagina("vendas")], ["Painel", BASE + "admin/"],
+    $("links").innerHTML = [["Mapa VP", urlPagina("mapa")], ["Site principal", urlPagina("inicio")], ["Página de vendas", urlPagina("vendas")], ["Painel", BASE + "admin/"],
       ["Link do Mapa para a bio (com UTM)", BASE + "?utm_source=instagram&utm_medium=bio&utm_campaign=mapa"]].map(function (l) {
       return '<li>' + esc(l[0]) + ': <a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[1]) + "</a></li>";
     }).join("");
