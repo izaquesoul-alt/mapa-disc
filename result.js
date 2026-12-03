@@ -542,7 +542,7 @@
 
   /* ---------- Relatório pago (Cakto): prévia grátis + embaçado + CTA ----------
      O texto embaçado é FALSO (só forma visual): o conteúdo real nunca vai para a tela antes do pagamento. */
-  var CHECKOUT = "https://pay.cakto.com.br/3c33f6z_1407300";   // link do produto "Relatório completo Mapa DISC" (R$ 37)
+  var CHECKOUT = "https://pay.cakto.com.br/3c33f6z_1407300";   // link do produto "Mapa VP" na Cakto (R$ 37)
   var PRICE = "R$ 37";
   var IDS_KEY = "mapaDisc:compras";
   function rememberId(id) {
@@ -565,17 +565,18 @@
   function paywallHTML(o) {
     return '<div class="paywall" id="paywall"><div class="pw-box">' +
       '<div class="pw-lock" aria-hidden="true">' + lockIcon() + "</div>" +
+      '<div class="eyebrow">Mapa VP · Perfil comportamental DISC + Valores motivadores</div>' +
       '<h2><a href="#pw-form" class="pw-link" data-pw-open>Acesse o restante do relatório aqui</a></h2>' +
-      '<p class="pw-sub">Seu estilo, perfil combinado, emoções, pontos fortes e cuidados' + (o.hasValores ? ", valores motivadores" : "") + '. Tudo liberado, sem nada embaçado.</p>' +
-      '<button type="button" class="btn btn-gold btn-block" data-pw-open>Liberar meu relatório completo · ' + esc(PRICE) + "</button>" +
+      '<p class="pw-sub">Seu perfil comportamental DISC completo (estilo, perfil combinado, emoções, pontos fortes e cuidados)' + (o.hasValores ? ' e os seus valores motivadores, o que realmente te move. Tudo liberado, sem nada embaçado.' : '. Tudo liberado, sem nada embaçado. Para incluir os seus valores motivadores, faça antes a Parte 2 (3 minutos).') + '</p>' +
+      '<button type="button" class="btn btn-gold btn-block" data-pw-open>Liberar meu Mapa VP completo · ' + esc(PRICE) + "</button>" +
       '<form class="pw-form" id="pw-form" novalidate hidden>' +
-      '<label for="pw-email">Seu melhor e-mail (o link do relatório chega nele)</label>' +
+      '<label for="pw-email">Seu melhor e-mail (o link do seu Mapa VP chega nele)</label>' +
       '<input id="pw-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" required value="' + esc(o.email || "") + '">' +
       '<button type="submit" class="btn btn-gold btn-block">Ir para o pagamento · ' + esc(PRICE) + "</button>" +
       '<p class="pw-err" role="alert" hidden></p>' +
-      '<p class="pw-note">Pix ou cartão, pagamento seguro pela Cakto. Use o mesmo e-mail no pagamento: depois da confirmação, o link do relatório completo chega nele.</p>' +
+      '<p class="pw-note">Pix ou cartão, pagamento seguro pela Cakto. Use o mesmo e-mail no pagamento: depois da confirmação, o link do seu Mapa VP completo chega nele.</p>' +
       "</form>" +
-      '<p class="pw-note"><a href="relatorio.html">Já paguei: abrir meu relatório</a></p>' +
+      '<p class="pw-note"><a href="relatorio.html">Já paguei: abrir meu Mapa VP</a></p>' +
       "</div></div>";
   }
   /* o = {nome, scores|answers|summaryText, combo, disc, date, invite, hasValores, email, onCheckout(email, done)} */

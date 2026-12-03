@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu relatório completo · Mapa DISC</title>
+<title>Meu Mapa VP · relatório completo</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#060D0A">
@@ -13,21 +13,21 @@
 <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
-<main id="result" class="screen active" aria-label="Meu relatório completo">
+<main id="result" class="screen active" aria-label="Meu Mapa VP">
   <div class="access">
-    <div class="page-msg" id="checking"><div class="spinner" aria-hidden="true"></div><p id="checking-t">Procurando o seu relatório…</p></div>
+    <div class="page-msg" id="checking"><div class="spinner" aria-hidden="true"></div><p id="checking-t">Procurando o seu Mapa VP…</p></div>
     <div class="pw-box" id="box" hidden>
-      <div class="eyebrow">Mapa DISC · relatório completo</div>
-      <h1>Abrir meu relatório</h1>
+      <div class="eyebrow">Mapa VP · Perfil comportamental DISC + Valores motivadores</div>
+      <h1>Abrir meu Mapa VP</h1>
       <p>Digite o <b>e-mail</b> e o <b>celular</b> que você usou no pagamento.</p>
       <form class="pw-form" id="f" novalidate>
         <label for="email">E-mail da compra</label>
         <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" required>
         <label for="tel">Celular da compra (com DDD)</label>
         <input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(21) 99999-9999" required>
-        <button type="submit" class="btn btn-gold btn-block">Abrir meu relatório</button>
+        <button type="submit" class="btn btn-gold btn-block">Abrir meu Mapa VP</button>
         <p class="pw-err" role="alert" hidden></p>
-        <p class="pw-note">O Pix costuma ser confirmado em segundos; o cartão, em alguns minutos. Se não encontrar, tente de novo daqui a pouco ou fale com o Izaque no <a href="https://wa.me/5521969013920?text=Oi%2C%20Izaque!%20Paguei%20o%20relat%C3%B3rio%20do%20Mapa%20DISC%20e%20n%C3%A3o%20consigo%20abrir.">WhatsApp</a>.</p>
+        <p class="pw-note">O Pix costuma ser confirmado em segundos; o cartão, em alguns minutos. Se não encontrar, tente de novo daqui a pouco ou fale com o Izaque no <a href="https://wa.me/5521969013920?text=Oi%2C%20Izaque!%20Paguei%20o%20Mapa%20VP%20e%20n%C3%A3o%20consigo%20abrir.">WhatsApp</a>.</p>
       </form>
     </div>
     <p class="pw-note" style="margin-top:22px"><a href="./">Ainda não fiz o Mapa DISC</a> · <a href="privacidade.html#relatorio">Privacidade</a></p>
@@ -74,12 +74,12 @@
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (x) {
         if (x.j && x.j.id) return open(x.j.id);
-        btn.disabled = false; btn.textContent = "Abrir meu relatório";
+        btn.disabled = false; btn.textContent = "Abrir meu Mapa VP";
         err.textContent = x.s === 429 ? "Muitas tentativas. Espere alguns minutos e tente de novo."
           : "Ainda não encontramos um pagamento confirmado com esse e-mail e celular. Confira se são os mesmos usados no pagamento.";
         err.hidden = false;
       })
-      .catch(function () { btn.disabled = false; btn.textContent = "Abrir meu relatório"; err.textContent = "Sem conexão. Tente de novo."; err.hidden = false; });
+      .catch(function () { btn.disabled = false; btn.textContent = "Abrir meu Mapa VP"; err.textContent = "Sem conexão. Tente de novo."; err.hidden = false; });
   });
 })();
 </script>
