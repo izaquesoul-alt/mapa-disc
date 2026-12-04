@@ -31,7 +31,7 @@
   }
   setGender("n");
   var API = "https://xklbfpmpfpqwrnnbcgyk.supabase.co/functions/v1/mapa-resultados";
-  var SITE = "https://izaquesoul-alt.github.io/mapa-disc/";
+  var SITE = "https://terradoproposito.com.br/";
   var LIKERT = D.likert || ["Discordo totalmente", "Discordo", "Nem concordo, nem discordo", "Concordo", "Concordo totalmente"];
 
   /* ---------- Utilitários ---------- */
