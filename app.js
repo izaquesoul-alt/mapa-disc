@@ -368,7 +368,7 @@
         hasValores: !!resultOpts.valores, email: state.email || "", onCheckout: checkout
       }));
       track("preview_view", { combo: r && r.sum ? r.sum.combo || null : null });
-      checkPaid();
+      if (!liberarTurma()) checkPaid();
     }
     if (window.MapaPagina) window.MapaPagina.oferta($("result"));
     $("btn-redo").addEventListener("click", function () {
@@ -438,7 +438,7 @@
   var valSending = false;
   function postValores() {
     var vs = valState();
-    if (!state.share || !state.resultId || !vs.done || vs.posted || valSending || !window.fetch) return;
+    if ((!state.share && !state.turmaOk) || !state.resultId || !vs.done || vs.posted || valSending || !window.fetch) return;
     var vals = MR.valoresCompute(vs.answers); if (!vals) return;
     valSending = true;
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -475,6 +475,49 @@
     ["source", "medium", "campaign", "content"].forEach(function (k) { var v = p.get("utm_" + k); if (v) { u[k] = v.slice(0, 120); any = true; } });
     if (any) { state.utm = u; save(); }
   })();
+
+  /* ---------- Turma de treinamento (?turma=código): libera o Mapa VP completo sem custo ----------
+     O código fica guardado no aparelho (chave própria, sobrevive ao "Refazer"). No fim do Mapa,
+     o servidor confere a turma e marca o resultado como "cortesia" (não conta como venda). */
+  var TURMA_KEY = "mapaVP:turma";
+  function turmaGet() { try { return localStorage.getItem(TURMA_KEY) || ""; } catch (e) { return ""; } }
+  function turmaSet(c) { try { if (c) localStorage.setItem(TURMA_KEY, c); else localStorage.removeItem(TURMA_KEY); } catch (e) {} }
+  (function () {
+    var c = (new URLSearchParams(location.search).get("turma") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+    if (c) { turmaSet(c); track("turma_entrada", { turma: c }); }
+    var cod = turmaGet(); if (!cod || !window.fetch) return;
+    fetch(MR.API + "?turma=" + encodeURIComponent(cod))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.ativo) { turmaSet(""); return; }
+        var area = $("start-area"); if (!area || $("turma-note")) return;
+        var p = document.createElement("p"); p.id = "turma-note"; p.className = "turma-note";
+        p.innerHTML = "<b>" + MR.esc(j.nome) + "</b><span>Acesso do treinamento: o seu Mapa VP completo é liberado no final, sem custo.</span>";
+        area.parentNode.insertBefore(p, area);
+      })
+      .catch(function () {});
+  })();
+  var liberando = false;
+  function liberarTurma() {
+    var cod = turmaGet();
+    if (!cod || liberando || state.paid || !window.fetch) return false;
+    liberando = true;
+    var vs = valState(), vals = vs.done ? MR.valoresCompute(vs.answers) : null;
+    var body = state.resultId ? { id: state.resultId } : resultBody(MR.compute(resultOpts));
+    if (vals) { body.valores = vals; body.answers_valores = vs.answers; }
+    body.action = "turma"; body.codigo = cod;
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        liberando = false;
+        if (x.ok && x.j && x.j.id) {
+          state.resultId = x.j.id; state.paid = true; state.turmaOk = true; if (vals) vs.posted = true; save();
+          track("turma_liberado", { turma: cod }); renderResult();
+        } else if (x.j && x.j.error === "turma encerrada") turmaSet("");
+      })
+      .catch(function () { liberando = false; });
+    return true;
+  }
 
   /* ---------- Boas-vindas ---------- */
   function openChat() { F = flow1; show("chat"); log.innerHTML = ""; cursor = 0; busy = false; rebuild(); }
