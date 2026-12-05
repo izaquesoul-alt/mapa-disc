@@ -60,3 +60,7 @@
 .m360-cta h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 0 0 6px; }
 .m360-cta p { color: var(--muted); }
 @media print { .m360-share, .m360-start, .m360-tabs { display: none !important; } .m360-chart { break-inside: avoid; } }
+/* turma de treinamento (tela inicial) */
+.turma-note { display: grid; gap: 2px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--emerald-hi); background: rgba(47, 179, 138, .1); font-size: 13.5px; color: var(--text); }
+.turma-note b { color: var(--gold-hi); font-weight: 700; }
+.turma-note span { color: var(--muted); }
