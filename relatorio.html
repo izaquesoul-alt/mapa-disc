@@ -53,9 +53,9 @@
   function look() {
     if (!ids.length || !window.fetch) return showForm();
     Promise.all(ids.map(get)).then(function (list) {
-      var paid = list.filter(function (x) { return x && x.paid; })[0];
+      var paid = list.filter(function (x) { return x && (x.paid || x.m360_paid); })[0];
       if (paid) return open(paid.id);
-      var pending = list.some(function (x) { return x && x.pay_status === "pending"; });
+      var pending = list.some(function (x) { return x && (x.pay_status === "pending" || x.m360_pending); });
       // acabou de pagar neste aparelho: espera a confirmação da Cakto (até ~2 min)
       if (pending && tries++ < 30) { $("checking-t").textContent = "Confirmando o seu pagamento… isso leva poucos segundos."; return setTimeout(look, 4000); }
       showForm();
