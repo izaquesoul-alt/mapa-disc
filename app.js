@@ -334,6 +334,7 @@
     if (animated) setTimeout(go, REDUCED ? 200 : 1300); else go();
   }
 
+  var m360Body = false;
   function renderResult() {
     var vs = valState();
     resultOpts = {
@@ -345,7 +346,16 @@
       link: state.resultId ? MR.resultUrl(state.resultId, state.g || "n") : null,
       footerHTML: '<button class="linkish" id="btn-redo">Refazer o mapa</button><button class="linkish" id="btn-erase">Apagar meus dados deste aparelho</button><a href="privacidade.html">Privacidade</a>',
       onWhatsApp: function () { track("whatsapp_click"); },
-      onPrint: function () { track("pdf"); }
+      onPrint: function () { track("pdf"); },
+      m360: {
+        id: state.resultId || null, paid: !!state.paid,
+        body: function () {
+          var vs2 = valState(), b = resultBody(MR.compute(resultOpts)); m360Body = true;
+          if (vs2.done) { b.valores = MR.valoresCompute(vs2.answers); b.answers_valores = vs2.answers; }
+          return b;
+        },
+        onId: function (id) { state.resultId = id; if (m360Body && valState().done) valState().posted = true; save(); track("m360_link"); }
+      }
     };
     var r;
     if (!state.email) { var ce = $("cad-email"); if (ce && ce.value) { state.email = ce.value.trim().toLowerCase(); save(); } }

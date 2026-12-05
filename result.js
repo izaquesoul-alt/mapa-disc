@@ -477,6 +477,7 @@
 
     if (o.valores) h += valoresHTML(o.valores, sum.disc ? (sum.discOrder || D.disc.order(sum.disc))[0] : null);
 
+    if (o.m360) h += '<section class="card m360" id="m360" data-m360></section>';
     var wa = waHref(nome, sum.short, o.link, valoresTopNames(o.valores));
     h += '<section class="cta-box"><div class="eyebrow">Próximo passo</div><h2>Isso é só o mapa. <span class="gold"><em>O caminho</em></span> a gente faz junto.</h2>' +
       "<p>" + esc(o.ctaText || "Me chama no WhatsApp com o seu resultado, e eu te mostro o que fazer a partir dele.") + "</p>" +
@@ -516,6 +517,7 @@
     root.innerHTML = r.html;
     setPrintMeta(o.nome, o.date);
     wire(root, o);
+    mount360(root, o, r.sum && r.sum.disc);
     return r;
   }
   function wire(root, o) {
@@ -598,6 +600,7 @@
     // "Como você age": só as 2 primeiras linhas aparecem
     h += '<section class="card peek"><div class="eyebrow">Mapa VP · Parte 1 · Perfil comportamental DISC</div><h2>Como você age</h2>' +
       '<p class="lead peek-2">' + esc(st.text || st.eixo || "Quanto maior a área, mais presente o estilo. Os fatores acima da linha de " + corte() + " pontos formam o seu perfil.") + "</p></section>";
+    if (o.m360) h += '<section class="card m360" id="m360" data-m360></section>';
     h += '<div class="locked"><div class="blurred" aria-hidden="true">' + fakeBlock() + "</div>" + paywallHTML(o) + "</div>";
     h += '<p class="disclaimer">' + ICON.info + "<span>" + esc(D.disclaimer || "Ferramenta de autoconhecimento. Não substitui acompanhamento psicológico.") + "</span></p>";
     if (o.footerHTML) h += '<nav class="res-foot no-print">' + o.footerHTML + "</nav>";
@@ -606,6 +609,7 @@
   function mountPreview(root, o) {
     root.innerHTML = previewHTML(o);
     wire(root, o);
+    mount360(root, o, null);
     var f = root.querySelector("#pw-form"), err = root.querySelector(".pw-err");
     [].forEach.call(root.querySelectorAll("[data-pw-open]"), function (b) {
       b.onclick = function (e) {
@@ -626,6 +630,15 @@
         if (fail) { err.textContent = fail; err.hidden = false; }
       });
     });
+  }
+  /* Mapa VP 360 (js/m360.js): o.m360 = {id, paid, body(), onId(id)} */
+  function mount360(root, o, self) {
+    var el = o.m360 && root.querySelector("[data-m360]");
+    if (!el) return;
+    if (!window.Mapa360) { el.remove(); return; }
+    var opt = {}; for (var k in o.m360) opt[k] = o.m360[k];
+    opt.nome = o.nome; opt.self = discOk(self) ? self : null;
+    safe(function () { window.Mapa360.mount(el, opt); });
   }
   /* POST do checkout. payload: {id?} ou o resultado completo. Redireciona para a Cakto. */
   function startCheckout(payload, done) {
@@ -654,7 +667,7 @@
     G: G, setGender: setGender, gender: function () { return GENDER; }, GENDER_LABEL: GENDER_LABEL,
     esc: esc, isInApp: isInApp, fmtDate: fmtDate, resultUrl: resultUrl,
     scoreAnswers: scoreAnswers, compute: compute, waHref: waHref,
-    html: html, mount: mount, attachLink: attachLink, setPrintMeta: setPrintMeta,
+    html: html, mount: mount, discSVG: discSVG, attachLink: attachLink, setPrintMeta: setPrintMeta,
     VALORES: V, valoresCompute: valoresCompute, valoresRead: valoresRead, valoresTopNames: valoresTopNames, valoresHTML: valoresHTML,
     previewHTML: previewHTML, mountPreview: mountPreview, startCheckout: startCheckout, rememberId: rememberId, rememberedIds: rememberedIds, CHECKOUT: CHECKOUT, PRICE: PRICE
   };
