@@ -578,6 +578,7 @@
       '<p class="pw-err" role="alert" hidden></p>' +
       '<p class="pw-note">Pix ou cartão, pagamento seguro pela Cakto. Use o mesmo e-mail no pagamento: depois da confirmação, o link do seu Mapa VP completo chega nele.</p>' +
       "</form>" +
+      '<p class="pw-note">No pagamento, você pode incluir a leitura do seu Mapa VP 360 por R$ 17,97.</p>' +
       '<p class="pw-note"><a href="relatorio.html">Já paguei: abrir meu Mapa VP</a></p>' +
       "</div></div>";
   }
@@ -589,6 +590,7 @@
       var r = compute(o); text = r.sum.text; if (r.sum.disc) { d = r.sum.disc; od = r.sum.discOrder || D.disc.order(d); combo = r.sum.combo || od[0]; }
     }
     if (!od && discOk(d)) od = D.disc.order(d);
+    o._disc = discOk(d) ? d : null;
     if (!combo && od) combo = od[0];
     var st = (od && D.disc.styles[od[0]]) || (combo && D.disc.styles[combo[0]]) || {};
     var comboName = comboNames(combo);
@@ -609,7 +611,7 @@
   function mountPreview(root, o) {
     root.innerHTML = previewHTML(o);
     wire(root, o);
-    mount360(root, o, null);
+    mount360(root, o, o._disc);
     var f = root.querySelector("#pw-form"), err = root.querySelector(".pw-err");
     [].forEach.call(root.querySelectorAll("[data-pw-open]"), function (b) {
       b.onclick = function (e) {
