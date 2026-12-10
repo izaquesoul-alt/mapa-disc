@@ -48,14 +48,18 @@
   <p>Se você tocar no botão do WhatsApp, abriremos uma mensagem já escrita com o seu nome e um resumo do seu perfil. Ela só é enviada se você apertar "enviar" no WhatsApp. A partir daí, a conversa segue a política do WhatsApp.</p>
 
   <h2 id="cadastro">Cadastro e acompanhamento</h2>
-  <p>Antes das perguntas, pedimos <b>nome, e-mail e WhatsApp</b>, para te enviar o resultado e para o Izaque poder falar com você. Conferimos automaticamente se o e-mail e o telefone existem no formato certo (o domínio do e-mail é consultado; nenhuma mensagem é enviada nessa conferência).</p>
+  <p>Antes das perguntas, pedimos <b>nome, e-mail e WhatsApp</b>, para te enviar o resultado e para o Izaque poder falar com você. Conferimos automaticamente se o e-mail e o telefone existem no formato certo (o domínio do e-mail é consultado; nenhuma mensagem é enviada nessa conferência). <b>Cada campo é salvo assim que você o preenche</b>, mesmo que você não chegue a tocar em "Continuar"; se desistir no meio, guardamos só o que já tiver preenchido, para poder te mandar o material depois. Você pode pedir a exclusão a qualquer momento.</p>
   <ul>
     <li><b>Etapas registradas:</b> junto do seu cadastro, guardamos até onde você chegou (por exemplo, o número da última pergunta respondida, se viu o resultado, salvou o PDF, clicou no WhatsApp, na oferta ou comprou). <b>Não guardamos as suas respostas</b> nesse registro.</li>
-    <li><b>Navegação:</b> contamos visitas e cliques nas páginas com um código aleatório guardado no seu aparelho (sem cookies de terceiros) e a origem do link (por exemplo, de qual post você veio). Esses registros são apagados em 13 meses.</li>
+    <li><b>Navegação:</b> contamos visitas e cliques nas páginas com um código aleatório guardado no seu aparelho e a origem do link (por exemplo, de qual post você veio). Esses registros são apagados em 13 meses. Cookies da Meta só com a sua permissão (veja <a href="#cookies">Cookies de medição</a>).</li>
     <li><b>Compras:</b> se você comprar pela Cakto, a plataforma nos informa a compra (nome, e-mail, telefone, produto e valor) para ligar ao seu cadastro.</li>
     <li><b>Quem acessa:</b> só o Izaque, por um painel com login e senha. Nada é vendido ou repassado.</li>
     <li><b>Exclusão:</b> a qualquer momento, pelo WhatsApp <a href="https://wa.me/5521969013920">(21) 96901-3920</a>.</li>
   </ul>
+
+  <h2 id="cookies">Cookies de medição (Meta)</h2>
+  <p>Se você tocar em <b>"Aceitar"</b> no aviso de cookies, o site carrega o Pixel da Meta (empresa dona do Facebook e do Instagram) e, quando você se cadastra ou compra, avisamos a Meta desse evento também pelo nosso servidor (API de Conversões). Isso serve para medir quais anúncios funcionam e mostrar os anúncios a pessoas parecidas. O seu e-mail, telefone e nome vão <b>embaralhados</b> (hash SHA-256), nunca em texto aberto.</p>
+  <p>Se você tocar em <b>"Recusar"</b> ou não responder, nada disso acontece e o site funciona igual. <button class="btn btn-ghost" id="rever-cookies" type="button">Rever minha escolha de cookies</button></p>
 
   <h2 id="instagram">Instagram (comentário e direct)</h2>
   <p>Quando você comenta MAPA em um post e conversa comigo pelo direct, guardamos o identificador da sua conta do Instagram, o texto do comentário e as etapas da conversa (por exemplo, se o link foi enviado). Usamos isso só para te enviar o link do Mapa e para medir quantas pessoas concluem cada etapa. Nada é vendido ou repassado.</p>
@@ -94,7 +98,7 @@
   </ul>
 
   <h2>Para que usamos</h2>
-  <p>As respostas do Mapa servem exclusivamente para gerar o seu resultado de autoconhecimento e, se você decidir nos chamar, para conversar sobre ele. O cadastro serve para te enviar o resultado, para o Izaque entrar em contato e para medir o funil; os dados do Instagram servem só para enviar o link e medir o funil, e os da devolutiva só para a devolutiva do Izaque, como descrito acima. A base legal é o seu consentimento (art. 7º, I, e art. 11, I, da LGPD), já que respostas sobre emoções podem ser dados sensíveis.</p>
+  <p>As respostas do Mapa servem exclusivamente para gerar o seu resultado de autoconhecimento e, se você decidir nos chamar, para conversar sobre ele. O cadastro serve para te enviar o resultado, para o Izaque entrar em contato e para medir o funil (e, só se você aceitar os cookies de medição, para medir e direcionar anúncios na Meta); os dados do Instagram servem só para enviar o link e medir o funil, e os da devolutiva só para a devolutiva do Izaque, como descrito acima. A base legal é o seu consentimento (art. 7º, I, e art. 11, I, da LGPD), já que respostas sobre emoções podem ser dados sensíveis.</p>
 
   <h2>Seus direitos</h2>
   <p>Você pode, a qualquer momento, revogar o consentimento e apagar seus dados. Como eles ficam no seu aparelho, basta tocar em "Apagar meus dados deste aparelho" na tela de resultado, ou no botão abaixo. Também pode solicitar confirmação, acesso, correção ou exclusão dos dados do Instagram, da devolutiva ou do que tenha nos enviado pelo WhatsApp, pelo direct do @izaquetrindade_ ou pelo WhatsApp (21) 96901-3920.</p>
@@ -107,6 +111,14 @@
 document.getElementById("erase").addEventListener("click", function () {
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("mapaEmocional:") === 0) localStorage.removeItem(k); }); } catch (e) {}
   document.getElementById("erased").textContent = "Pronto, dados apagados.";
+});
+</script>
+<script src="js/config.js?v=17"></script>
+<script src="js/pixel.js?v=1"></script>
+<script>
+document.getElementById("rever-cookies").addEventListener("click", function () {
+  if (window.Pixel && (window.SITE_CFG || {}).metaPixelId) window.Pixel.abrirAviso();
+  else this.insertAdjacentHTML("afterend", ' <span style="font-size:13px">No momento o site não usa cookies da Meta.</span>');
 });
 </script>
 </body>

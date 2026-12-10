@@ -3,5 +3,8 @@ window.SITE_CFG = {
   supabaseUrl: "https://xklbfpmpfpqwrnnbcgyk.supabase.co",
   supabaseKey: "sb_publishable_sNN7EGfGa7TzIb7YC9Vtbw_93alKZaC",
   funilApi: "https://xklbfpmpfpqwrnnbcgyk.supabase.co/functions/v1/funil",
-  funil: "mapa-disc"
+  funil: "mapa-disc",
+  // Pixel da Meta (conjunto de dados). Vazio = Pixel desligado e sem aviso de cookies.
+  metaPixelId: "",
+  privacidadeUrl: "/privacidade.html"
 };

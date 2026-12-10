@@ -314,7 +314,10 @@
         nome: nome, email: inEmail.value.trim().toLowerCase(), telefone: tel, pais: selPais.value,
         visitor_id: F ? F.visitor() : null, session_id: F ? F.session() : null, utm: F ? F.utm() : null,
         dispositivo: F ? F.device : null, total_perguntas: (window.MAPA_DATA && window.MAPA_DATA.questions || []).length || null,
-        parcial_id: (function () { try { return localStorage.getItem("funil:parcial"); } catch (e) { return null; } })()
+        parcial_id: (function () { try { return localStorage.getItem("funil:parcial"); } catch (e) { return null; } })(),
+        // cookies de medição aceitos no aviso → o servidor também manda o Lead pela API de Conversões
+        mkt: !!(window.Pixel && window.Pixel.ok()), fbp: window.Pixel ? window.Pixel.fbp() : null, fbc: window.Pixel ? window.Pixel.fbc() : null,
+        url: location.href.split("#")[0].slice(0, 300)
       };
       var fim = function () { enviando = false; btn.disabled = false; btn.textContent = txt; };
       fetch(F ? F.API : CFG.funilApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -335,6 +338,7 @@
           if (!x.j || !x.j.id) throw new Error(x.j && x.j.error || "falha");
           salvarLead(x.j.id, nome, body.email);
           try { localStorage.removeItem("funil:parcial"); } catch (e) {}
+          if (window.Pixel) window.Pixel.track("Lead", { content_name: "Mapa VP" }, "lead_" + x.j.id);
           // consentimento dado no cadastro → avisa o app (ids da tela inicial)
           var cw = $("consent"), sw = $("consent-share"), cs = $("cad-share");
           if (cw && !cw.checked) { cw.checked = true; cw.dispatchEvent(new Event("change")); }
@@ -387,6 +391,7 @@
     el.querySelector("[data-oferta]").addEventListener("click", function () {
       this.href = F ? F.checkoutUrl((sec("oferta").campos || {}).url) : this.href;
       if (F) F.track("offer_click", { origem: "resultado", rotulo: this.textContent.trim().slice(0, 60) }, { now: true });
+      if (window.Pixel) window.Pixel.track("InitiateCheckout", { content_name: "Mapa VP", currency: "BRL" });
     });
   }
 
