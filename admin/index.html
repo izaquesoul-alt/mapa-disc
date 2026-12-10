@@ -40,6 +40,7 @@
     <nav class="abas" role="tablist">
       <button role="tab" data-aba="painel" class="on">Painel</button>
       <button role="tab" data-aba="leads">Leads</button>
+      <button role="tab" data-aba="devocional">Devocional</button>
       <button role="tab" data-aba="paginas">Páginas</button>
       <button role="tab" data-aba="config">Configurações</button>
     </nav>
@@ -86,6 +87,51 @@
       <article class="cartao larg">
         <header><h2>Como ler estes números</h2></header>
         <div class="glossario" id="glossario"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- DEVOCIONAL -->
+  <section class="aba" id="aba-devocional" hidden>
+    <div class="filtros">
+      <div class="seg" id="dv-periodo">
+        <button data-p="hoje">Hoje</button><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="90">90 dias</button><button data-p="tudo">Tudo</button>
+      </div>
+      <span class="atualizado" id="dv-atualizado"></span>
+    </div>
+    <div class="kpis" id="dv-kpis"></div>
+    <div class="grade">
+      <article class="cartao larg">
+        <header><h2>Funil de venda do Devocional</h2><p>Da visita à página do Devocional até a compra na Cakto. Ao lado de cada etapa, quanto passou da anterior e quantos pararam ali.</p></header>
+        <div id="dv-funil"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Depois da compra: onde cada assinante está</h2><p>Todos os assinantes (não depende do período). Mostra em que passo do app cada pessoa parou.</p></header>
+        <div id="dv-jornada"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Dia a dia</h2><p>Visitas, compras, abandonos e devocionais feitos.</p></header>
+        <div class="multiplos" id="dv-serie"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Abandonaram o checkout</h2><p>Preencheram os dados na Cakto e não pagaram. Toque no telefone para chamar no WhatsApp.</p></header>
+        <div id="dv-abandonos"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Assinantes</h2><p>Situação, plano, último acesso e onde parou.</p></header>
+        <div id="dv-pessoas"></div>
+      </article>
+      <article class="cartao">
+        <header><h2>De onde vêm as visitas</h2><p>Pela origem do link (UTM). Conteúdo = id do Reel.</p></header>
+        <div id="dv-origens"></div>
+      </article>
+      <article class="cartao">
+        <header><h2>Áreas mais escolhidas</h2><p>As 3 áreas que cada assinante está trabalhando agora.</p></header>
+        <div id="dv-areas"></div>
+      </article>
+      <article class="cartao larg">
+        <header><h2>Últimos eventos da Cakto (Devocional)</h2></header>
+        <div id="dv-eventos"></div>
       </article>
     </div>
   </section>
@@ -175,6 +221,6 @@
 <script src="../js/config.js?v=16"></script>
 <script src="../js/secoes.js?v=16"></script>
 <script src="../js/conteudo.js?v=16"></script>
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

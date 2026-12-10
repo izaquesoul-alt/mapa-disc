@@ -78,13 +78,113 @@
     abertas.atual = a;
     history.replaceState(null, "", "#" + a);
     [].forEach.call(document.querySelectorAll("[data-aba]"), function (b) { b.classList.toggle("on", b.getAttribute("data-aba") === a); });
-    ["painel", "leads", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
+    ["painel", "leads", "devocional", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
     if (a === "painel") carregarPainel();
     if (a === "leads") carregarLeads();
+    if (a === "devocional") carregarDevocional();
     if (a === "paginas" && !abertas.paginas) { abertas.paginas = 1; iniciarEditor(); }
     if (a === "config") montarConfig();
   }
   window.addEventListener("beforeunload", function (e) { if (ED.sujo) { e.preventDefault(); e.returnValue = ""; } });
+
+
+  /* =================== DEVOCIONAL =================== */
+  /* Visitas e cliques vêm deste banco (eventos com pagina='devocional'); vendas, assinantes e uso do app
+     vêm do banco do Devocional pela função dv-metricas, que confere o login deste painel. */
+  var DV_API = "https://lrmagkeylspfjkbqdjcb.supabase.co/functions/v1/dv-metricas";
+  var dvPeriodo = "30", dvTimer = null;
+  var DV_AREA = { saude: "Saúde", intelectual: "Intelectual", emocional: "Emoções", carreira: "Profissional", financeiro: "Financeiro", social_contrib: "Servir ao próximo", amor: "Vida a dois", familia: "Família", vida_social: "Vida social", diversao: "Lazer e descanso", felicidade: "Plenitude", espiritualidade: "Espiritual" };
+  var DV_STATUS = { ativo: "Ativo", cortesia: "Cortesia", cancelado: "Cancelou", atrasado: "Pagamento recusado", reembolsado: "Reembolsado" };
+  var DV_EVENTO = { purchase_approved: "Compra aprovada", checkout_abandonment: "Abandonou o checkout", pix_gerado: "Pix gerado", boleto_gerado: "Boleto gerado", purchase_refused: "Compra recusada", refund: "Reembolso", chargeback: "Chargeback", subscription_renewed: "Renovação", subscription_canceled: "Cancelou a assinatura", subscription_cancelled: "Cancelou a assinatura", subscription_renewal_refused: "Renovação recusada" };
+  [].forEach.call(document.querySelectorAll("#dv-periodo button"), function (b) {
+    b.onclick = function () { dvPeriodo = b.getAttribute("data-p"); [].forEach.call(document.querySelectorAll("#dv-periodo button"), function (x) { x.classList.toggle("on", x === b); }); carregarDevocional(); };
+  });
+  function dvIntervalo() {
+    var ate = new Date(Date.now() + 1000), de = new Date();
+    if (dvPeriodo === "hoje") de.setHours(0, 0, 0, 0);
+    else if (dvPeriodo === "tudo") de = new Date("2026-12-01T00:00:00");
+    else { de.setDate(de.getDate() - (+dvPeriodo - 1)); de.setHours(0, 0, 0, 0); }
+    return { de: de, ate: ate };
+  }
+  function carregarDevocional() {
+    clearTimeout(dvTimer);
+    var iv = dvIntervalo();
+    $("dv-atualizado").textContent = "Atualizando…";
+    var local = sb.rpc("admin_devocional", { p_desde: iv.de.toISOString(), p_ate: iv.ate.toISOString() });
+    var remoto = sb.auth.getSession().then(function (s) {
+      var tok = s.data && s.data.session && s.data.session.access_token;
+      return fetch(DV_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ desde: iv.de.toISOString(), ate: iv.ate.toISOString() }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+    });
+    Promise.all([local, remoto]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error;
+      desenharDevocional(rs[0].data || {}, rs[1] || {});
+      $("dv-atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " · atualiza sozinho a cada minuto";
+      if (abertas.atual === "devocional") dvTimer = setTimeout(carregarDevocional, 60000);
+    }).catch(function (e) { $("dv-atualizado").textContent = "Erro: " + (e && e.message || e); });
+  }
+  function dvBarras(arr, nota) {
+    var topo = Math.max.apply(null, arr.map(function (x) { return x.n; }).concat([1]));
+    var maior = null, maiorPerda = 0;
+    arr.forEach(function (x, i) { if (i > 0 && arr[i - 1].n - x.n > maiorPerda) { maiorPerda = arr[i - 1].n - x.n; maior = i; } });
+    return arr.map(function (x, i) {
+      var ant = i > 0 ? arr[i - 1].n : null, taxa = ant != null ? pct(x.n, ant) : null, perda = ant != null ? ant - x.n : 0;
+      return '<div class="f-linha' + (i === maior ? " maior" : "") + '" title="' + esc(x.ajuda || x.nome) + '"><div class="f-nome">' + esc(x.nome) + '</div><div class="f-barra"><i style="width:' + (x.n / topo * 100) + '%"></i><b>' + fmt.format(x.n) + "</b></div>" +
+        '<div class="f-taxa">' + (taxa != null ? pctTxt(taxa) + " passaram" : "início") + (perda > 0 ? '<span class="perda">−' + fmt.format(perda) + " pararam aqui</span>" : "") + "</div></div>";
+    }).join("") + (maior != null ? '<div class="f-resumo">Maior perda: <b>' + esc(arr[maior].nome) + "</b> (" + fmt.format(maiorPerda) + " pessoas).</div>" : "") + (nota ? '<p class="nota">' + nota + "</p>" : "");
+  }
+  function zap(t) { var d = String(t || "").replace(/\D/g, ""); if (!d) return "–"; if (d.length <= 11) d = "55" + d; return '<a href="https://wa.me/' + d + '" target="_blank" rel="noopener">' + esc(t) + "</a>"; }
+  function desenharDevocional(v, m) {
+    var vd = m.vendas || {}, as = m.assinantes || {}, uso = m.uso || {};
+    var checkouts = Math.max(vd.checkouts || 0, vd.compras || 0);
+    var tiles = [
+      ["Visitantes", fmt.format(v.visitantes || 0), fmt.format(v.visualizacoes || 0) + " visualizações", "Pessoas diferentes que abriram a página do Devocional sem estar logadas."],
+      ["Clicaram em assinar", fmt.format(v.clicaram_assinar || 0), pctTxt(pct(v.clicaram_assinar, v.visitantes)) + " dos visitantes", "Tocaram no botão que leva ao checkout da Cakto."],
+      ["Checkouts iniciados", fmt.format(checkouts), fmt.format(vd.abandonos || 0) + " abandonos · " + fmt.format(vd.pix_boleto || 0) + " Pix/boleto", "Cakto: preencheram os dados (abandono), geraram Pix/boleto ou pagaram."],
+      ["Compras", fmt.format(vd.compras || 0), pctTxt(pct(vd.compras, checkouts)) + " dos checkouts", "Assinaturas aprovadas na Cakto no período."],
+      ["Receita no período", brl.format(+vd.receita || 0), fmt.format(vd.renovacoes || 0) + " renovações", "Compras + renovações pagas no período."],
+      ["Assinantes ativos", fmt.format(as.ativos || 0), fmt.format(as.pagantes || 0) + " pagantes · " + fmt.format(as.cortesia || 0) + " cortesia", "Com acesso hoje (inclui quem cancelou e ainda tem dias pagos)."],
+      ["Receita mensal recorrente", brl.format(+as.mrr || 0), fmt.format(as.mensal || 0) + " mensal · " + fmt.format(as.anual || 0) + " anual", "Quanto entra por mês com os pagantes ativos (anual dividido por 12)."],
+      ["Cancelamentos", fmt.format(vd.cancelamentos || 0), fmt.format(vd.reembolsos || 0) + " reembolsos · " + fmt.format(as.atrasados || 0) + " pagamento recusado", "No período, pela Cakto."],
+      ["Devocionais feitos", fmt.format(uso.devocionais_feitos || 0), fmt.format(uso.tarefas_feitas || 0) + " tarefas marcadas", "Devocionais concluídos no app no período."]
+    ];
+    $("dv-kpis").innerHTML = tiles.map(function (t) {
+      return '<div class="kpi"><div class="r">' + esc(t[0]) + ' <span class="dica" title="' + esc(t[3]) + '">?</span></div><div class="v">' + esc(t[1]) + '</div><div class="d">' + esc(t[2]) + "</div></div>";
+    }).join("");
+    $("dv-funil").innerHTML = dvBarras([
+      { nome: "Visitaram a página", n: v.visitantes || 0 },
+      { nome: "Clicaram em assinar", n: v.clicaram_assinar || 0 },
+      { nome: "Iniciaram o checkout", n: checkouts },
+      { nome: "Compraram", n: vd.compras || 0 }
+    ], "Visitas e cliques contam aparelhos diferentes. O checkout vem da Cakto (abandono, Pix/boleto gerado ou compra). Antes de abrir as vendas o botão leva ao WhatsApp: " + fmt.format(v.whatsapp || 0) + " cliques no WhatsApp no período.");
+    $("dv-jornada").innerHTML = (m.jornada || []).length ? dvBarras(m.jornada) : '<p class="vazio">Nenhum assinante ainda.</p>';
+    var sv = {}, serie = [];
+    (v.serie || []).forEach(function (x) { sv[x.dia] = x; });
+    (m.serie || []).forEach(function (x) { var a = sv[x.dia] || {}; serie.push({ dia: x.dia, visitantes: a.visitantes || 0, compras: x.compras || 0, abandonos: x.abandonos || 0, feitos: x.feitos || 0 }); });
+    $("dv-serie").innerHTML = "";
+    [["visitantes", "Visitantes"], ["compras", "Compras"], ["abandonos", "Abandonos"], ["feitos", "Devocionais feitos"]].forEach(function (k) { $("dv-serie").appendChild(miniLinha(serie, k[0], k[1])); });
+    var ab = m.abandonos || [];
+    $("dv-abandonos").innerHTML = ab.length ? '<table class="mini-tab"><tr><th>Quando</th><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Oferta</th><th>Depois</th></tr>' + ab.map(function (x) {
+      return "<tr><td>" + dataHora(x.quando) + "</td><td>" + esc(x.nome || "–") + "</td><td>" + esc(x.email || "–") + "</td><td>" + zap(x.telefone) + "</td><td>" + esc(x.oferta || "–") + "</td><td>" + (x.comprou_depois ? '<span class="etq">Comprou depois</span>' : "Não comprou") + "</td></tr>";
+    }).join("") + "</table>" : '<p class="vazio">Ninguém abandonou o checkout neste período.</p>';
+    var ps = m.pessoas || [];
+    $("dv-pessoas").innerHTML = ps.length ? '<table class="mini-tab"><tr><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Situação</th><th>Plano</th><th>Desde</th><th>Último acesso</th><th class="num">Feitos</th><th>Onde parou</th></tr>' + ps.map(function (x) {
+      return "<tr><td>" + esc(x.nome || "–") + "</td><td>" + esc(x.email) + "</td><td>" + zap(x.telefone) + '</td><td><span class="etq">' + esc(DV_STATUS[x.status] || x.status) + "</span></td><td>" + esc(x.plano || "–") + "</td><td>" + dataHora(x.criado_em) + "</td><td>" + dataHora(x.ultimo_login) + '</td><td class="num">' + fmt.format(x.feitos || 0) + "</td><td>" + esc(x.onde) + "</td></tr>";
+    }).join("") + "</table>" : '<p class="vazio">Nenhum assinante ainda.</p>';
+    var o = v.origens || [];
+    $("dv-origens").innerHTML = o.length ? '<table class="mini-tab"><tr><th>Origem</th><th>Conteúdo</th><th class="num">Visitantes</th><th class="num">Clicaram</th></tr>' + o.map(function (x) {
+      return "<tr><td>" + esc(x.origem) + "</td><td>" + esc(x.conteudo) + '</td><td class="num">' + x.visitantes + '</td><td class="num">' + x.cliques + "</td></tr>";
+    }).join("") + "</table>" : '<p class="vazio">Sem visitas no período.</p>';
+    var ar = Object.keys(uso.areas || {}).map(function (k) { return [DV_AREA[k] || k, uso.areas[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var topoA = Math.max.apply(null, ar.map(function (x) { return x[1]; }).concat([1]));
+    $("dv-areas").innerHTML = ar.length ? '<div class="hb">' + ar.map(function (x) {
+      return '<div class="hb-l" style="grid-template-columns:130px 1fr 36px"><span class="t">' + esc(x[0]) + '</span><span class="b"><i style="width:' + (x[1] / topoA * 100) + '%"></i></span><span class="n">' + x[1] + "</span></div>";
+    }).join("") + "</div>" : '<p class="vazio">Ninguém escolheu áreas ainda.</p>';
+    var evs = m.eventos || [];
+    $("dv-eventos").innerHTML = evs.length ? '<table class="mini-tab"><tr><th>Quando</th><th>Evento</th><th>Quem</th><th>Oferta</th><th class="num">Valor</th></tr>' + evs.map(function (x) {
+      return "<tr><td>" + dataHora(x.criado_em) + "</td><td>" + esc(DV_EVENTO[x.evento] || x.evento) + "</td><td>" + esc(x.nome || x.email || "–") + "</td><td>" + esc(x.oferta || "–") + '</td><td class="num">' + (x.valor != null ? brl.format(x.valor) : "–") + "</td></tr>";
+    }).join("") + "</table>" : '<p class="vazio">Nenhum evento da Cakto do Devocional neste período.</p>';
+  }
 
   /* =================== PAINEL =================== */
   var periodo = "7";
