@@ -299,6 +299,9 @@
       ["Compras", fmt.format(compras), pctTxt(pct(compras, Math.max(k.checkouts || 0, n.checkout || 0))) + " dos checkouts", "Compras aprovadas na Cakto."],
       ["Receita", brl.format(+k.receita || 0), compras ? "ticket médio " + brl.format((+k.receita || 0) / compras) : "–", "Soma das compras aprovadas no período."],
       ["Receita por lead", k.leads ? brl.format((+k.receita || 0) / k.leads) : "–", "quanto vale cada cadastro", "Receita ÷ leads do período. Ajuda a decidir quanto investir para trazer um lead."],
+      ["Investimento em anúncios", brl.format(+k.investimento || 0), k.ads_atualizado ? "Meta Ads · atualizado " + dataHora(k.ads_atualizado) : "Meta Ads ainda não conectado", "Quanto foi gasto no Meta Ads no período (puxado da Meta a cada 3 horas)."],
+      ["ROAS", k.roas != null ? String(k.roas).replace(".", ",") + "x" : "–", k.roas != null ? "cada R$ 1 investido voltou " + brl.format(+k.roas) : "precisa de investimento no período", "Receita das compras aprovadas na Cakto ÷ investimento em anúncios. Acima de 1x, os anúncios se pagaram."],
+      ["Custo por lead", k.cpl != null ? brl.format(+k.cpl) : "–", "investimento ÷ leads cadastrados", "Quanto custou, em média, cada lead cadastrado no período."],
       ["Tempo até o resultado", k.min_ate_resultado != null ? String(k.min_ate_resultado).replace(".", ",") + " min" : "–", "mediana, do cadastro ao resultado", "Metade das pessoas leva menos que isso."]
     ];
     $("kpis").innerHTML = tiles.map(function (t) {
@@ -333,7 +336,7 @@
     // ----- Dia a dia -----
     var serie = d.serie || [];
     $("serie").innerHTML = "";
-    [["visitantes", "Visitantes"], ["leads", "Leads"], ["resultados", "Resultados"], ["compras", "Compras"]].forEach(function (m) {
+    [["visitantes", "Visitantes"], ["leads", "Leads"], ["resultados", "Resultados"], ["compras", "Compras"], ["investimento", "Investimento (R$)"]].forEach(function (m) {
       $("serie").appendChild(miniLinha(serie, m[0], m[1]));
     });
 
@@ -359,6 +362,15 @@
       ((d.vendas || []).length ? '<h3 class="mini-tit">Últimos eventos da Cakto</h3><table class="mini-tab"><tr><th>Quando</th><th>Evento</th><th>Quem</th><th class="num">Valor</th></tr>' +
         d.vendas.slice(0, 8).map(function (v) { return "<tr><td>" + dataHora(v.created_at) + "</td><td>" + esc(NOME_CAKTO[v.evento] || v.evento) + "</td><td>" + esc(v.nome || v.email || "–") + '</td><td class="num">' + (v.valor != null ? brl.format(v.valor) : "–") + "</td></tr>"; }).join("") + "</table>" :
         '<p class="nota">Nenhum evento da Cakto ainda. Ligue o webhook em Configurações.</p>');
+
+    // ----- Anúncios (Meta Ads) -----
+    var cp = d.campanhas || [];
+    $("anuncios").innerHTML = (cp.length ? '<table class="mini-tab"><tr><th>Campanha</th><th class="num">Investido</th><th class="num">Cliques</th><th class="num">Leads (Meta)</th><th class="num">Compras (Meta)</th></tr>' +
+      cp.map(function (c) { return "<tr><td>" + esc(c.nome || "–") + '</td><td class="num">' + brl.format(+c.investimento || 0) + '</td><td class="num">' + fmt.format(c.cliques || 0) + '</td><td class="num">' + fmt.format(c.leads_meta || 0) + '</td><td class="num">' + fmt.format(c.compras_meta || 0) + "</td></tr>"; }).join("") + "</table>" +
+      '<p class="nota">Leads e compras "(Meta)" são o que a Meta atribui aos anúncios. O ROAS do topo usa as vendas reais da Cakto.</p>' :
+      '<p class="vazio">' + (k.ads_atualizado ? "Nenhum investimento em anúncios neste período." : "O Meta Ads ainda não está conectado.") + "</p>") +
+      '<button class="bt" id="ads-atualizar" type="button">Atualizar anúncios agora</button> <span class="nota" id="ads-msg"></span>';
+    $("ads-atualizar").onclick = atualizarAnuncios;
 
     // ----- Origens -----
     var o = d.origens || [];
@@ -391,6 +403,17 @@
 
   /* Gráfico de linha pequeno (uma série, um eixo) com cruz e dica ao passar o mouse. */
   var tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.body.appendChild(tip);
+  function atualizarAnuncios() {
+    var b = $("ads-atualizar"), m = $("ads-msg"); b.disabled = true; m.textContent = "Buscando na Meta…";
+    sb.auth.getSession().then(function (r) {
+      var tk = r.data && r.data.session && r.data.session.access_token;
+      return fetch(CFG.supabaseUrl + "/functions/v1/meta-ads", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk }, body: JSON.stringify({ dias: 30 }) });
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      b.disabled = false;
+      if (j && j.ok) { m.textContent = "Pronto: " + j.linhas + " linha(s), " + brl.format(j.investimento || 0) + " nos últimos 30 dias."; carregarPainel(); }
+      else m.textContent = "Não deu: " + ((j && (j.erro || j.error)) || "erro desconhecido");
+    }).catch(function () { b.disabled = false; m.textContent = "Não consegui falar com o servidor."; });
+  }
   function miniLinha(serie, chave, nome) {
     var box = document.createElement("div"); box.className = "mult";
     var tot = serie.reduce(function (s, x) { return s + (x[chave] || 0); }, 0);
