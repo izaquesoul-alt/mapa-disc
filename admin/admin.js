@@ -33,8 +33,47 @@
     $("login-alterna").textContent = criando ? "Já tenho senha: entrar" : "Primeiro acesso? Criar minha senha";
     $("login-erro").hidden = true;
   };
+  /* Esqueci a senha: manda um link para o e-mail; ao voltar pelo link, a pessoa cria uma senha nova. */
+  var recuperando = false;
+  $("login-esqueci").onclick = function () {
+    var email = $("login-email").value.trim().toLowerCase(), erro = $("login-erro"), ok = $("login-ok");
+    erro.hidden = true; ok.hidden = true;
+    if (!email) { erro.textContent = "Digite o seu e-mail acima e toque de novo em \"Esqueci minha senha\"."; erro.hidden = false; return; }
+    $("login-esqueci").disabled = true;
+    sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }).then(function (r) {
+      $("login-esqueci").disabled = false;
+      if (r.error) { erro.textContent = /rate|seconds/i.test(r.error.message || "") ? "Aguarde um minuto e tente de novo." : "Não consegui enviar: " + r.error.message; erro.hidden = false; return; }
+      ok.textContent = "Pronto! Enviei um link para " + email + ". Abra o e-mail (veja também o spam), toque no link e crie a sua senha nova.";
+      ok.hidden = false;
+    });
+  };
+  function modoNovaSenha() {
+    recuperando = true; criando = false;
+    $("tela-login").hidden = false; $("app").hidden = true;
+    $("login-titulo").textContent = "Criar uma senha nova";
+    $("login-sub").textContent = "Escolha a sua nova senha de acesso ao painel.";
+    $("login-email").closest("label").hidden = true; $("login-email").required = false;
+    $("login-senha2-wrap").hidden = false; $("login-senha").autocomplete = "new-password";
+    $("login-bt").textContent = "Salvar senha e entrar";
+    $("login-alterna").hidden = true; $("login-esqueci").hidden = true; $("login-ok").hidden = true; $("login-erro").hidden = true;
+  }
+  sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") modoNovaSenha(); });
+  if (/type=recovery/.test(location.hash)) modoNovaSenha();
+
   $("form-login").addEventListener("submit", function (e) {
     e.preventDefault();
+    if (recuperando) {
+      var s1 = $("login-senha").value, er = $("login-erro"), b1 = $("login-bt");
+      er.hidden = true;
+      if (s1 !== $("login-senha2").value) { er.textContent = "As senhas não são iguais."; er.hidden = false; return; }
+      b1.disabled = true;
+      sb.auth.updateUser({ password: s1 }).then(function (r) {
+        b1.disabled = false;
+        if (r.error) { er.textContent = /should be|at least/i.test(r.error.message || "") ? "A senha precisa ter pelo menos 6 caracteres." : /expired|invalid|session/i.test(r.error.message || "") ? "O link venceu. Volte e peça outro em \"Esqueci minha senha\"." : "Não consegui salvar: " + r.error.message; er.hidden = false; return; }
+        recuperando = false; history.replaceState(null, "", location.pathname); iniciar();
+      });
+      return;
+    }
     var email = $("login-email").value.trim().toLowerCase(), senha = $("login-senha").value, erro = $("login-erro");
     erro.hidden = true;
     if (criando && senha !== $("login-senha2").value) { erro.textContent = "As senhas não são iguais."; erro.hidden = false; return; }
@@ -58,6 +97,7 @@
 
   function iniciar() {
     sb.auth.getSession().then(function (r) {
+      if (recuperando) return;
       var s = r.data.session;
       if (!s) { $("tela-login").hidden = false; $("app").hidden = true; return; }
       sb.rpc("is_admin").then(function (x) {
