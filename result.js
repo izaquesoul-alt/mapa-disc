@@ -547,7 +547,7 @@
   /* Assinante do Devocional (chega com ?origem=devocional pelo app) paga a oferta de R$ 27. A marca fica 30 dias no aparelho. */
   var DV_KEY = "mapaDisc:devocional", ehDv = false;
   try {
-    if (/[?&]origem=devocional/.test(location.search)) localStorage.setItem(DV_KEY, String(Date.now()));
+    if (/[?&]origem=devocional(&|$)/.test(location.search)) localStorage.setItem(DV_KEY, String(Date.now()));
     ehDv = Date.now() - (+localStorage.getItem(DV_KEY) || 0) < 30 * 864e5;
   } catch (e) {}
   var CHECKOUT = ehDv ? "https://pay.cakto.com.br/95nt7qi"            // oferta "Mapa VP - Assinante do Devocional" (R$ 27)
