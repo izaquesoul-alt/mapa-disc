@@ -544,8 +544,15 @@
 
   /* ---------- Relatório pago (Cakto): prévia grátis + embaçado + CTA ----------
      O texto embaçado é FALSO (só forma visual): o conteúdo real nunca vai para a tela antes do pagamento. */
-  var CHECKOUT = "https://pay.cakto.com.br/3c33f6z_1407300";   // link do produto "Mapa VP" na Cakto (R$ 37)
-  var PRICE = "R$ 37";
+  /* Assinante do Devocional (chega com ?origem=devocional pelo app) paga a oferta de R$ 27. A marca fica 30 dias no aparelho. */
+  var DV_KEY = "mapaDisc:devocional", ehDv = false;
+  try {
+    if (/[?&]origem=devocional/.test(location.search)) localStorage.setItem(DV_KEY, String(Date.now()));
+    ehDv = Date.now() - (+localStorage.getItem(DV_KEY) || 0) < 30 * 864e5;
+  } catch (e) {}
+  var CHECKOUT = ehDv ? "https://pay.cakto.com.br/95nt7qi"            // oferta "Mapa VP - Assinante do Devocional" (R$ 27)
+                      : "https://pay.cakto.com.br/3c33f6z_1407300";  // link do produto "Mapa VP" na Cakto (R$ 37)
+  var PRICE = ehDv ? "R$ 27" : "R$ 37";
   var IDS_KEY = "mapaDisc:compras";
   function rememberId(id) {
     try { var a = JSON.parse(localStorage.getItem(IDS_KEY) || "[]"); if (a.indexOf(id) < 0) a.unshift(id); localStorage.setItem(IDS_KEY, JSON.stringify(a.slice(0, 5))); } catch (e) {}
