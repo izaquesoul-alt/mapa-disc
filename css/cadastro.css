@@ -39,3 +39,9 @@
 .of-preco s { opacity: .7; }
 .of-preco b { font-size: 26px; color: var(--gold-hi); font-family: var(--serif); font-weight: 400; }
 [data-sec][hidden] { display: none !important; }
+
+/* 10/12: consentimento dentro do cadastro */
+.cad-consent { margin: 18px 0 0; }
+.cad-consent + .cad-consent-msg { margin: 6px 0 0; color: var(--erro, #E58A7A); }
+.cad-consent.consent-opt { margin-top: 10px; }
+.cad-form #cad-enviar { margin-top: 18px; }

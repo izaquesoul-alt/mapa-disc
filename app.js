@@ -532,13 +532,19 @@
   var minutes = Math.max(2, Math.round(questions.length * 8 / 60));
   if (window.MapaPagina) window.MapaPagina.minutos(minutes);
   else if ($("w-time")) $("w-time").textContent = "Cerca de " + minutes + " minutos, em formato de conversa";
-  consent.checked = !!state.consent;
+  // 10/12: com o cadastro (js/mapa-pagina.js), o consentimento é pedido lá e o botão "Começar" fica livre
+  var cadastroCuida = !!window.MapaCadastro;
+  consent.checked = !!state.consent || (cadastroCuida && window.MapaCadastro.feito());
   if (share) {
     share.checked = !!state.share;
     share.addEventListener("change", function () { state.share = share.checked; save(); });
   }
-  btnStart.disabled = !consent.checked;
-  consent.addEventListener("change", function () { btnStart.disabled = !consent.checked; [].forEach.call(document.querySelectorAll("[data-needs-consent]"), function (b) { b.disabled = !consent.checked; }); });
+  btnStart.disabled = cadastroCuida ? false : !consent.checked;
+  consent.addEventListener("change", function () {
+    if (consent.checked && !state.consent) { state.consent = new Date().toISOString(); save(); }
+    if (cadastroCuida) return;
+    btnStart.disabled = !consent.checked; [].forEach.call(document.querySelectorAll("[data-needs-consent]"), function (b) { b.disabled = !consent.checked; });
+  });
 
   var hasProgress = state.name || Object.keys(state.answers).length;
   if (state.done) {
@@ -548,10 +554,11 @@
     btnStart.textContent = (window.MapaPagina && window.MapaPagina.texto("botao_inicio", "continuar")) || "Continuar de onde parei";
     btnStart.setAttribute("data-alterado", "1");
     var redo = el("button", "btn btn-ghost btn-block", "Começar do zero");
-    redo.setAttribute("data-needs-consent", ""); redo.disabled = !consent.checked;
+    redo.setAttribute("data-needs-consent", ""); redo.disabled = cadastroCuida ? false : !consent.checked;
     redo.addEventListener("click", function () {
       var keep = { share: share ? share.checked : false, utm: state.utm };
-      wipe(); setG(); state.consent = new Date().toISOString(); state.share = keep.share; state.utm = keep.utm;
+      var tinhaConsent = consent.checked;
+      wipe(); setG(); state.consent = tinhaConsent ? new Date().toISOString() : null; state.share = keep.share; state.utm = keep.utm;
       if (window.MapaCadastro && window.MapaCadastro.feito()) state.name = window.MapaCadastro.primeiroNome();
       save();
       if (window.MapaCadastro && !window.MapaCadastro.feito()) return window.MapaCadastro.abrir(function (n) { state.name = n; save(); openChatAnimated(); });
@@ -560,8 +567,8 @@
     area.appendChild(redo);
   }
   btnStart.addEventListener("click", function () {
-    if (!consent.checked) return;
-    if (!state.consent) state.consent = new Date().toISOString();
+    if (!consent.checked && !cadastroCuida) return;
+    if (!state.consent && consent.checked) state.consent = new Date().toISOString();
     state.share = share ? share.checked : false;
     save();
     var go = function () { track("start"); openChatAnimated(); };

@@ -291,6 +291,7 @@
     var tiles = [
       ["Visitantes únicos", fmt.format(k.visitantes || 0), fmt.format(k.visualizacoes || 0) + " visualizações", "Pessoas diferentes (por aparelho) que abriram qualquer página sua."],
       ["Leads cadastrados", fmt.format(k.leads || 0), pctTxt(pct(n.cadastro, n.visitas)) + " de quem visitou o Mapa", "Deixaram nome, e-mail e WhatsApp. Taxa = cadastros ÷ visitantes da página do Mapa."],
+      ["Cadastros incompletos", fmt.format(k.parciais || 0), "começaram e não enviaram", "Preencheram pelo menos um campo (nome, e-mail ou WhatsApp) e desistiram antes de enviar. Ficam salvos com o que deixaram: aparecem em Leads como \u201cCadastro incompleto\u201d."],
       ["Resgataram o material", fmt.format(n.resultado || 0), pctTxt(pct(n.resultado, n.cadastro)) + " dos leads", "Chegaram à tela de resultado do Mapa."],
       ["Clicaram no WhatsApp", fmt.format(k.whatsapp || 0), pctTxt(pct(k.whatsapp, n.cadastro)) + " dos leads", "Tocaram no botão de falar com você."],
       ["Clicaram na oferta", fmt.format(n.oferta || 0), pctTxt(pct(n.oferta, n.resultado)) + " de quem viu o resultado", "Clicaram no botão da oferta ou do checkout."],
@@ -439,7 +440,7 @@
   ].map(function (g) { return "<div><b>" + esc(g[0]) + "</b>" + esc(g[1]) + "</div>"; }).join("");
 
   /* =================== LEADS =================== */
-  var ETAPAS = [["cadastro", "Cadastrou"], ["perguntas", "Nas perguntas"], ["perguntas_ok", "Terminou as perguntas"], ["resultado", "Viu o resultado"], ["material", "Salvou o PDF"], ["whatsapp", "Chamou no WhatsApp"], ["oferta", "Clicou na oferta"], ["checkout", "Iniciou o checkout"], ["comprou", "Comprou"]];
+  var ETAPAS = [["parcial", "Cadastro incompleto"], ["cadastro", "Cadastrou"], ["perguntas", "Nas perguntas"], ["perguntas_ok", "Terminou as perguntas"], ["resultado", "Viu o resultado"], ["material", "Salvou o PDF"], ["whatsapp", "Chamou no WhatsApp"], ["oferta", "Clicou na oferta"], ["checkout", "Iniciou o checkout"], ["comprou", "Comprou"]];
   var ETAPA_NOME = {}; ETAPAS.forEach(function (e, i) { ETAPA_NOME[e[0]] = e[1]; });
   $("l-etapa").innerHTML += ETAPAS.map(function (e) { return '<option value="' + e[0] + '">' + e[1] + "</option>"; }).join("");
   var leads = [];
@@ -470,6 +471,7 @@
       var p = l.parte === "valores" ? "Valores " + l.ultima_pergunta + "/24" : "Pergunta " + (l.ultima_pergunta || l.perguntas_respondidas) + "/" + (l.total_perguntas || 46);
       return "Parou na " + p + (l.ultima_pergunta_texto ? ": “" + l.ultima_pergunta_texto + "”" : "");
     }
+    if (l.etapa === "parcial") return "Começou o cadastro e não enviou (deixou: " + [l.nome && "nome", l.email && "e-mail", l.telefone && "WhatsApp"].filter(Boolean).join(", ") + ")";
     return "Cadastrou e não respondeu nenhuma pergunta";
   }
   function jornada(l) {
@@ -482,10 +484,10 @@
     $("l-total").textContent = fmt.format(L.length) + " lead(s)";
     $("l-tabela").querySelector("tbody").innerHTML = L.length ? L.map(function (l) {
       var wa = "https://wa.me/" + String(l.telefone || "").replace(/\D/g, "");
-      return '<tr data-id="' + l.id + '"><td><b>' + esc(l.nome) + "</b><small>" + esc(l.pais || "") + "</small></td>" +
+      return '<tr data-id="' + l.id + '"><td><b>' + esc(l.nome || "(sem nome)") + "</b><small>" + esc(l.pais || "") + "</small></td>" +
         "<td>" + '<a href="' + wa + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(telFmt(l.telefone)) + "</a><small>" + esc(l.email) + (l.email_ok === false ? " ⚠" : "") + "</small></td>" +
         "<td>" + dataHora(l.created_at) + "</td>" +
-        '<td><span class="etq e' + (l.etapa_n || 1) + '">' + esc(ETAPA_NOME[l.etapa] || l.etapa) + "</span></td>" +
+        '<td><span class="etq e' + (l.etapa_n != null ? l.etapa_n : 1) + '">' + esc(ETAPA_NOME[l.etapa] || l.etapa) + "</span></td>" +
         "<td>" + esc(ondeParou(l)) + "<small>última atividade " + dataHora(l.ultima_atividade) + "</small></td>" +
         "<td>" + jornada(l) + "</td><td>" + origem(l) + "</td></tr>";
     }).join("") : '<tr><td colspan="7" class="vazio">Nenhum lead encontrado.</td></tr>';
@@ -505,13 +507,13 @@
     a.download = "leads-mapa-disc-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
   };
 
-  var NOME_EV = { page_view: "Abriu a página", lead_form_view: "Viu o formulário", lead: "Fez o cadastro", quiz_start: "Começou o mapa", question: "Respondeu", quiz_complete: "Terminou as perguntas", valores_start: "Começou a Parte 2 (valores)", valores_complete: "Terminou a Parte 2", result_view: "Viu o resultado", result_saved: "Resultado salvo para a devolutiva", pdf: "Salvou o PDF", whatsapp_click: "Clicou no WhatsApp", offer_click: "Clicou na oferta", cta_click: "Clicou num botão", checkout_start: "Iniciou o checkout", purchase: "Comprou", form_error: "Erro no formulário", scroll_50: "Leu metade da página", scroll_90: "Leu a página até o fim" };
+  var NOME_EV = { page_view: "Abriu a página", lead_form_view: "Viu o formulário", lead_parcial: "Preencheu um campo do cadastro", lead: "Fez o cadastro", quiz_start: "Começou o mapa", question: "Respondeu", quiz_complete: "Terminou as perguntas", valores_start: "Começou a Parte 2 (valores)", valores_complete: "Terminou a Parte 2", result_view: "Viu o resultado", result_saved: "Resultado salvo para a devolutiva", pdf: "Salvou o PDF", whatsapp_click: "Clicou no WhatsApp", offer_click: "Clicou na oferta", cta_click: "Clicou num botão", checkout_start: "Iniciou o checkout", purchase: "Comprou", form_error: "Erro no formulário", scroll_50: "Leu metade da página", scroll_90: "Leu a página até o fim" };
   function abrirLead(id) {
     var l = leads.filter(function (x) { return x.id === id; })[0]; if (!l) return;
     $("gaveta").hidden = false;
     var g = $("gaveta-in");
     var u = l.utm || {};
-    g.innerHTML = '<button class="bt-link" data-fechar>Fechar ✕</button><h2>' + esc(l.nome) + "</h2>" +
+    g.innerHTML = '<button class="bt-link" data-fechar>Fechar ✕</button><h2>' + esc(l.nome || "(sem nome)") + "</h2>" +
       '<span class="etq e' + l.etapa_n + '">' + esc(ETAPA_NOME[l.etapa] || l.etapa) + "</span>" +
       '<dl class="gav-dados"><dt>WhatsApp</dt><dd><a href="https://wa.me/' + String(l.telefone).replace(/\D/g, "") + '" target="_blank" rel="noopener">' + esc(l.telefone) + "</a></dd>" +
       "<dt>E-mail</dt><dd>" + esc(l.email) + (l.email_ok === false ? " (domínio sem confirmação)" : "") + "</dd>" +

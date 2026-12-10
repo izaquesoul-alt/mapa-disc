@@ -69,6 +69,7 @@
           e.querySelector('[data-k="texto"]').innerHTML = rico(s.campos.texto || "");
           e.querySelector('[data-k="opcional"]').innerHTML = rico(s.campos.opcional || "");
           e.querySelector("[data-opt]").hidden = s.campos.mostrar_opcional === false;
+          aplicarConsentCadastro(s.campos);
           break;
         case "botao_inicio":
           e = blocos.botao_inicio;
@@ -82,6 +83,8 @@
       if (!e) return;
       var fixo = window.SECOES.TIPOS[s.tipo] && window.SECOES.TIPOS[s.tipo].fixo;
       e.hidden = !fixo && s.visivel === false;
+      // 10/12: o consentimento é pedido no cadastro (o botão "Começar" fica livre)
+      if (s.tipo === "consentimento") e.hidden = true;
       estiloSecao(e, s);
       inner.appendChild(e); // reordena
     });
@@ -104,11 +107,22 @@
       '<div class="tel-row"><select id="cad-pais" aria-label="País do telefone"></select>' +
       '<input id="cad-telefone" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="24" aria-describedby="cad-telefone-msg"></div>' +
       '<p class="cad-msg" id="cad-telefone-msg" aria-live="polite"></p></div>' +
+      '<label class="consent cad-consent"><input type="checkbox" id="cad-consent"><span data-k="texto"></span></label>' +
+      '<p class="cad-msg cad-consent-msg" id="cad-consent-msg" aria-live="polite"></p>' +
+      '<label class="consent consent-opt cad-consent" data-opt><input type="checkbox" id="cad-share"><span data-k="opcional"></span></label>' +
       '<button type="submit" class="btn btn-gold btn-block" id="cad-enviar"></button>' +
       '<p class="cad-erro" id="cad-erro" role="alert" hidden></p>' +
       '<p class="welcome-foot cad-aviso"></p></form></div>';
     var w = $("welcome"); w.parentNode.insertBefore(cadastroEl, w.nextSibling);
     ligarCadastro();
+    var cs = sec("consentimento"); if (cs) aplicarConsentCadastro(cs.campos || {});
+  }
+  function aplicarConsentCadastro(c) {
+    if (!cadastroEl) return;
+    var t = cadastroEl.querySelectorAll(".cad-consent [data-k]");
+    t[0].innerHTML = rico(c.texto || "Li e concordo com a Política de Privacidade.");
+    t[1].innerHTML = rico(c.opcional || "");
+    cadastroEl.querySelector(".cad-consent[data-opt]").hidden = c.mostrar_opcional === false || !c.opcional;
   }
   function campoHTML(k, type, attrs) {
     return '<div class="cad-campo" data-campo="' + k + '"><label for="cad-' + k + '" data-rot="' + k + '"></label>' +
@@ -186,7 +200,7 @@
       if (!v) return final ? (msg("email", "Escreva o seu e-mail.", "erro"), false) : (msg("email", ""), false);
       if (!EMAIL.test(v)) return msg("email", "Esse e-mail parece incompleto. Exemplo: nome@gmail.com", "erro"), false;
       var sg = sugerir(v);
-      if (sg) { msg("email", "", "erro", 'Você quis dizer <button type="button" class="linkish cad-sug">' + esc(sg) + "</button>?"); var b = cadastroEl.querySelector(".cad-sug"); if (b) b.onclick = function () { inEmail.value = sg; vEmail(true); }; return false; }
+      if (sg) { sugerirEmail(sg); return false; }
       if (emailServidor[v] === false) return msg("email", "Esse domínio de e-mail não recebe mensagens. Confira o que vem depois do @.", "erro"), false;
       msg("email", "", "ok");
       if (emailServidor[v] === undefined && final !== "submit") conferirServidor(v);
@@ -214,14 +228,58 @@
       var L = window.libphonenumber; if (!L || /^\+/.test(inTel.value)) return;
       try { var t = new L.AsYouType(selPais.value).input(inTel.value.replace(/[^\d]/g, "")); if (t) inTel.value = t; } catch (e) {}
     }
-    inNome.addEventListener("blur", function () { tocado.nome = 1; vNome(true); });
-    inEmail.addEventListener("blur", function () { tocado.email = 1; vEmail(true); });
-    inTel.addEventListener("blur", function () { tocado.telefone = 1; vTel(true); });
+    /* Captura por etapas (pedido do Luiz, 10/12): cada campo válido é salvo assim que a pessoa
+       sai dele, ou depois de 1,5 s parada digitando. Quem desiste no meio fica salvo como
+       "cadastro incompleto" no painel, com o que deixou. */
+    var enviados = {}, espera = {};
+    function valorCampo(k) {
+      if (k === "nome") return inNome.value.replace(/\s+/g, " ").trim();
+      if (k === "email") return inEmail.value.trim().toLowerCase();
+      var L = window.libphonenumber, tel = inTel.value.trim();
+      try { if (L) { var p = L.parsePhoneNumberFromString(tel, selPais.value); if (p) tel = p.number; } } catch (er) {}
+      return tel;
+    }
+    function salvarParcial(k) {
+      if (!window.fetch || !F || enviando) return;
+      var v = valorCampo(k); if (!v || enviados[k] === v) return;
+      enviados[k] = v;
+      var pid = null; try { pid = localStorage.getItem("funil:parcial"); } catch (e) {}
+      fetch(F.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        t: "parcial", campo: k, valor: v, pais: selPais.value, parcial_id: pid, funil: CFG.funil || "mapa-disc", pagina: "mapa",
+        visitor_id: F.visitor(), session_id: F.session(), utm: F.utm(), dispositivo: F.device
+      }), keepalive: true })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok && j.id) { try { localStorage.setItem("funil:parcial", j.id); } catch (e) {} return; }
+          if (j && j.ok === false && valorCampo(k) === v) {
+            enviados[k] = null;
+            if (k === "email" && j.sugestao) return sugerirEmail(j.sugestao);
+            msg(k, j.erro || "Confira este campo.", "erro");
+          }
+        })
+        .catch(function () { enviados[k] = null; });
+    }
+    function quandoValido(k, ok) { clearTimeout(espera[k]); if (ok) salvarParcial(k); }
+    function digitando(k, fn) { clearTimeout(espera[k]); espera[k] = setTimeout(function () { if (fn(false)) salvarParcial(k); }, 1500); }
+    function sugerirEmail(sg) {
+      msg("email", "", "erro", 'Você quis dizer <button type="button" class="linkish cad-sug">' + esc(sg) + "</button>?");
+      var b = cadastroEl.querySelector(".cad-sug"); if (b) b.onclick = function () { inEmail.value = sg; if (vEmail(true)) salvarParcial("email"); };
+    }
+    inNome.addEventListener("blur", function () { tocado.nome = 1; quandoValido("nome", vNome(true)); });
+    inEmail.addEventListener("blur", function () { tocado.email = 1; quandoValido("email", vEmail(true)); });
+    inTel.addEventListener("blur", function () { tocado.telefone = 1; quandoValido("telefone", vTel(true)); });
     // depois do primeiro erro, a mensagem some assim que a pessoa corrige
-    inNome.addEventListener("input", function () { if (tocado.nome) vNome(false); });
-    inEmail.addEventListener("input", function () { if (tocado.email) vEmail(false); });
-    inTel.addEventListener("input", function () { formatarTel(); if (tocado.telefone) vTel(false); });
-    selPais.addEventListener("change", function () { formatarTel(); if (inTel.value) vTel(true); inTel.focus(); });
+    inNome.addEventListener("input", function () { if (tocado.nome) vNome(false); digitando("nome", vNome); });
+    inEmail.addEventListener("input", function () { if (tocado.email) vEmail(false); digitando("email", vEmail); });
+    inTel.addEventListener("input", function () { formatarTel(); if (tocado.telefone) vTel(false); digitando("telefone", vTel); });
+    selPais.addEventListener("change", function () { formatarTel(); if (inTel.value && vTel(true)) salvarParcial("telefone"); inTel.focus(); });
+    // fechou a aba ou trocou de app no meio: salva o que estiver válido
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "hidden" || !cadastroEl.classList.contains("active")) return;
+      if (vNome(false)) salvarParcial("nome"); if (vEmail(false)) salvarParcial("email"); if (vTel(false)) salvarParcial("telefone");
+    });
+    var inConsent = $("cad-consent");
+    inConsent.addEventListener("change", function () { if (inConsent.checked) $("cad-consent-msg").textContent = ""; });
     cadastroEl.querySelector("[data-voltar]").onclick = function () { mostrar("welcome"); };
 
     var enviando = false;
@@ -236,6 +294,11 @@
         if (F) F.track("form_error", { campo: primeiro });
         return;
       }
+      if (!inConsent.checked) {
+        $("cad-consent-msg").textContent = "Marque que você concorda com a Política de Privacidade para continuar.";
+        inConsent.focus(); if (F) F.track("form_error", { campo: "consentimento" });
+        return;
+      }
       enviando = true;
       var btn = $("cad-enviar"), txt = btn.textContent; btn.disabled = true; btn.textContent = "Salvando…";
       var nome = inNome.value.replace(/\s+/g, " ").trim();
@@ -245,7 +308,8 @@
         t: "lead", consent: true, funil: CFG.funil || "mapa-disc", pagina: "mapa",
         nome: nome, email: inEmail.value.trim().toLowerCase(), telefone: tel, pais: selPais.value,
         visitor_id: F ? F.visitor() : null, session_id: F ? F.session() : null, utm: F ? F.utm() : null,
-        dispositivo: F ? F.device : null, total_perguntas: (window.MAPA_DATA && window.MAPA_DATA.questions || []).length || null
+        dispositivo: F ? F.device : null, total_perguntas: (window.MAPA_DATA && window.MAPA_DATA.questions || []).length || null,
+        parcial_id: (function () { try { return localStorage.getItem("funil:parcial"); } catch (e) { return null; } })()
       };
       var fim = function () { enviando = false; btn.disabled = false; btn.textContent = txt; };
       fetch(F ? F.API : CFG.funilApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -253,13 +317,23 @@
         .then(function (x) {
           if (x.s === 422 && x.j && x.j.campos) {
             fim();
-            if (x.j.campos.nome) msg("nome", "Confira o nome.", "erro");
-            if (x.j.campos.email) { if (x.j.campos.email === "dominio") emailServidor[body.email] = false; msg("email", x.j.campos.email === "descartavel" ? "Use um e-mail pessoal (não temporário)." : x.j.campos.email === "dominio" ? "Esse domínio de e-mail não recebe mensagens. Confira o que vem depois do @." : "Confira o e-mail.", "erro"); }
-            if (x.j.campos.telefone) msg("telefone", "Esse número não parece válido. Confira o país e o DDD.", "erro");
+            var me = x.j.mensagens || {};
+            if (x.j.campos.nome) msg("nome", me.nome || "Confira o nome.", "erro");
+            if (x.j.campos.email) {
+              if (x.j.campos.email === "dominio") emailServidor[body.email] = false;
+              if (x.j.sugestao) sugerirEmail(x.j.sugestao);
+              else msg("email", me.email || (x.j.campos.email === "descartavel" ? "Use um e-mail pessoal (não temporário)." : x.j.campos.email === "dominio" ? "Esse domínio de e-mail não recebe mensagens. Confira o que vem depois do @." : "Confira o e-mail."), "erro");
+            }
+            if (x.j.campos.telefone) msg("telefone", me.telefone || "Esse número não parece válido. Confira o país e o DDD.", "erro");
             return;
           }
           if (!x.j || !x.j.id) throw new Error(x.j && x.j.error || "falha");
           salvarLead(x.j.id, nome, body.email);
+          try { localStorage.removeItem("funil:parcial"); } catch (e) {}
+          // consentimento dado no cadastro → avisa o app (ids da tela inicial)
+          var cw = $("consent"), sw = $("consent-share"), cs = $("cad-share");
+          if (cw && !cw.checked) { cw.checked = true; cw.dispatchEvent(new Event("change")); }
+          if (sw && cs && sw.checked !== cs.checked) { sw.checked = cs.checked; sw.dispatchEvent(new Event("change")); }
           fim(); terminar(nome);
         })
         .catch(function () {
