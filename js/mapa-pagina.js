@@ -182,7 +182,7 @@
   function ligarCadastro() {
     var f = cadastroEl.querySelector("form");
     var inNome = $("cad-nome"), inEmail = $("cad-email"), inTel = $("cad-telefone"), selPais = $("cad-pais");
-    var tocado = {}, emailServidor = {};
+    var tocado = {}, emailServidor = {}, emailErro = {};
     function msg(k, texto, tipo, html) {
       var box = cadastroEl.querySelector('[data-campo="' + k + '"]'), m = $("cad-" + k + "-msg");
       box.classList.toggle("erro", tipo === "erro"); box.classList.toggle("ok", tipo === "ok");
@@ -201,7 +201,7 @@
       if (!EMAIL.test(v)) return msg("email", "Esse e-mail parece incompleto. Exemplo: nome@gmail.com", "erro"), false;
       var sg = sugerir(v);
       if (sg) { sugerirEmail(sg); return false; }
-      if (emailServidor[v] === false) return msg("email", "Esse domínio de e-mail não recebe mensagens. Confira o que vem depois do @.", "erro"), false;
+      if (emailServidor[v] === false) return msg("email", emailErro[v] || "Esse domínio de e-mail não recebe mensagens. Confira o que vem depois do @.", "erro"), false;
       msg("email", "", "ok");
       if (emailServidor[v] === undefined && final !== "submit") conferirServidor(v);
       return true;
@@ -211,7 +211,12 @@
       emailServidor[v] = null;
       fetch(F.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: "check", email: v }) })
         .then(function (r) { return r.json(); })
-        .then(function (j) { emailServidor[v] = j && j.ok === false && j.motivo !== "formato" ? false : true; if (inEmail.value.trim().toLowerCase() === v) vEmail(true); })
+        .then(function (j) {
+          if (j && j.ok === false && j.sugestao) { emailServidor[v] = false; if (inEmail.value.trim().toLowerCase() === v) sugerirEmail(j.sugestao); return; }
+          emailServidor[v] = j && j.ok === false && j.motivo !== "formato" ? false : true;
+          if (j && j.erro) emailErro[v] = j.erro;
+          if (inEmail.value.trim().toLowerCase() === v) vEmail(true);
+        })
         .catch(function () { emailServidor[v] = true; });
     }
     function vTel(final) {

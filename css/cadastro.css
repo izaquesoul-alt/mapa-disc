@@ -40,8 +40,14 @@
 .of-preco b { font-size: 26px; color: var(--gold-hi); font-family: var(--serif); font-weight: 400; }
 [data-sec][hidden] { display: none !important; }
 
-/* 10/12: consentimento dentro do cadastro */
+/* 10/12: consentimento dentro do cadastro (desfaz o estilo dos campos de texto) */
 .cad-consent { margin: 18px 0 0; }
+.cad-form .cad-consent input {
+  width: 22px; min-height: 0; height: 22px; padding: 0; border-radius: 6px; border: 1.5px solid var(--dim);
+  background: transparent; box-shadow: none; font-size: 0;
+}
+.cad-form .cad-consent input:checked { background: var(--emerald); border-color: var(--emerald-hi); }
+.cad-form .cad-consent input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .cad-consent + .cad-consent-msg { margin: 6px 0 0; color: var(--erro, #E58A7A); }
 .cad-consent.consent-opt { margin-top: 10px; }
 .cad-form #cad-enviar { margin-top: 18px; }
