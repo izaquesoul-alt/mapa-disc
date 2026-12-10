@@ -134,7 +134,34 @@
     }).join("") + (maior != null ? '<div class="f-resumo">Maior perda: <b>' + esc(arr[maior].nome) + "</b> (" + fmt.format(maiorPerda) + " pessoas).</div>" : "") + (nota ? '<p class="nota">' + nota + "</p>" : "");
   }
   function zap(t) { var d = String(t || "").replace(/\D/g, ""); if (!d) return "–"; if (d.length <= 11) d = "55" + d; return '<a href="https://wa.me/' + d + '" target="_blank" rel="noopener">' + esc(t) + "</a>"; }
+  function dvCupons(lista) {
+    var el = $("dv-cupons"); if (!el) return;
+    lista = lista || [];
+    var agora = Date.now();
+    el.innerHTML = lista.length ? '<table class="mini-tab"><tr><th>Código</th><th>Desconto</th><th>Quem</th><th>WhatsApp</th><th>Ganhou em</th><th>Situação</th><th></th></tr>' + lista.map(function (c) {
+      var venc = !c.usado_em && Date.parse(c.valido_ate) < agora;
+      var sit = c.usado_em ? "Usado em " + dataHora(c.usado_em) + (c.obs ? " · " + esc(c.obs) : "") : venc ? "Vencido" : "Válido até " + dataHora(c.valido_ate);
+      return "<tr><td><b>" + esc(c.codigo) + "</b></td><td>" + c.pct + "%</td><td>" + esc(c.nome || c.email || "–") + "</td><td>" + zap(c.telefone) + "</td><td>" + dataHora(c.criado_em) + "</td><td>" + sit + "</td><td>" +
+        (!c.usado_em && !venc ? '<button class="btn-mini" data-usar-cupom="' + esc(c.codigo) + '">Marcar como usado</button>' : "") + "</td></tr>";
+    }).join("") + "</table>" : '<p class="vazio">Nenhum cupom ganho ainda. O primeiro sai quando alguém completar 30 devocionais.</p>';
+    Array.prototype.forEach.call(el.querySelectorAll("[data-usar-cupom]"), function (b) {
+      b.onclick = function () {
+        var cod = b.getAttribute("data-usar-cupom");
+        var obs = prompt("Cupom " + cod + ": em que foi usado? (ex.: processo de coaching)", "Processo de coaching");
+        if (obs === null) return;
+        b.disabled = true;
+        sb.auth.getSession().then(function (s) {
+          var tok = s.data && s.data.session && s.data.session.access_token;
+          return fetch(DV_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ acao: "usar_cupom", codigo: cod, obs: obs }) });
+        }).then(function (r) { return r.json(); }).then(function (r) {
+          if (!r.ok) { alert(r.erro || r.error || "Não consegui marcar."); b.disabled = false; return; }
+          carregarDevocional();
+        }).catch(function (e) { alert("Erro: " + (e && e.message || e)); b.disabled = false; });
+      };
+    });
+  }
   function desenharDevocional(v, m) {
+    dvCupons(m.cupons);
     var vd = m.vendas || {}, as = m.assinantes || {}, uso = m.uso || {};
     var checkouts = Math.max(vd.checkouts || 0, vd.compras || 0);
     var tiles = [

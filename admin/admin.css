@@ -204,3 +204,5 @@ textarea { min-height: 80px; resize: vertical; }
 /* Histórico */
 .hist-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 .hist-lista li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 10px; font-size: 13px; }
+.btn-mini { font: 600 11.5px inherit; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+.btn-mini:disabled { opacity: .5; }
