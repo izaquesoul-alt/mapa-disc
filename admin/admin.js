@@ -118,7 +118,8 @@
     abertas.atual = a;
     history.replaceState(null, "", "#" + a);
     [].forEach.call(document.querySelectorAll("[data-aba]"), function (b) { b.classList.toggle("on", b.getAttribute("data-aba") === a); });
-    ["painel", "leads", "devocional", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
+    ["painel", "leads", "reels", "devocional", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
+    if (a === "reels") carregarReels();
     if (a === "painel") carregarPainel();
     if (a === "leads") carregarLeads();
     if (a === "devocional") carregarDevocional();
@@ -127,6 +128,54 @@
   }
   window.addEventListener("beforeunload", function (e) { if (ED.sujo) { e.preventDefault(); e.returnValue = ""; } });
 
+
+  /* =================== REELS (Instagram) =================== */
+  /* Posts dos últimos N dias (função ig-metricas → ig_midias) cruzados com o funil (admin_reels). */
+  var IGM_API = CFG.supabaseUrl + "/functions/v1/ig-metricas";
+  function carregarReels() {
+    var dias = +$("r-periodo").value || 45;
+    $("r-status").textContent = "Carregando…";
+    sb.rpc("admin_reels", { p_dias: dias }).then(function (r) {
+      if (r.error) { $("r-status").textContent = "Não deu para carregar: " + r.error.message; return; }
+      var d = r.data || {}, ms = d.midias || [];
+      $("r-status").textContent = d.atualizado ? "Atualizado " + dataHora(d.atualizado) : "Ainda sem dados";
+      var av = $("r-aviso");
+      av.hidden = !!d.insights_ok || !ms.length;
+      av.textContent = "Visualizações, alcance, salvos e compartilhamentos aparecem quando o token do Instagram ganhar a permissão de métricas (instagram_manage_insights). Por enquanto: curtidas, comentários e o funil de cada post.";
+      var reels = ms.filter(function (m) { return m.formato === "REELS"; });
+      var seg = d.seguidores || [], ult = seg.length ? seg[seg.length - 1].n : null, pri = seg.length ? seg[0].n : null;
+      var soma = function (l, k) { return l.reduce(function (a, m) { return a + (+m[k] || 0); }, 0); };
+      var comCta = ms.filter(function (m) { return (+m.comentaram_mapa || 0) > 0; }).length;
+      var semLeg = reels.filter(function (m) { return !m.legenda; }).length;
+      var t = [
+        ["Posts no período", fmt.format(ms.length), fmt.format(reels.length) + " Reels"],
+        ["Seguidores", ult != null ? fmt.format(ult) : "–", pri != null && seg.length > 1 ? (ult - pri >= 0 ? "+" : "") + fmt.format(ult - pri) + " no período" : "histórico começa hoje"],
+        ["Curtidas por Reels", reels.length ? fmt.format(Math.round(soma(reels, "curtidas") / reels.length)) : "–", "média do período"],
+        ["Posts que geraram MAPA", fmt.format(comCta), fmt.format(soma(ms, "comentaram_mapa")) + " pessoas comentaram · " + fmt.format(soma(ms, "links")) + " links"],
+        ["Leads vindos de posts", fmt.format(soma(ms, "leads")), fmt.format(soma(ms, "compras")) + " compra(s)"],
+        ["Reels sem legenda", fmt.format(semLeg), semLeg ? "sem chamada para comentar MAPA" : "todos com legenda"]
+      ];
+      $("r-kpis").innerHTML = t.map(function (x) { return '<div class="kpi"><div class="r">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + esc(x[2]) + "</div></div>"; }).join("");
+      var n = function (v) { return v == null ? '<span class="nota">–</span>' : fmt.format(v); };
+      $("r-tabela").querySelector("tbody").innerHTML = ms.length ? ms.map(function (m) {
+        var leg = m.legenda ? esc(m.legenda.split("\n")[0].slice(0, 70)) : '<span class="nota">(sem legenda)</span>';
+        return "<tr><td>" + dataHora(m.publicado_em) + "</td><td>" + (m.formato === "REELS" ? "🎬 " : "🖼️ ") +
+          (m.link ? '<a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + leg + "</a>" : leg) + "</td>" +
+          ["views", "views_24h", "alcance", "curtidas", "comentarios", "salvos", "compartilhamentos", "comentaram_mapa", "links", "leads", "compras"].map(function (k) { return '<td class="num">' + n(m[k]) + "</td>"; }).join("") + "</tr>";
+      }).join("") : '<tr><td colspan="13" class="vazio">Nenhum post neste período.</td></tr>';
+    });
+  }
+  $("r-periodo").onchange = carregarReels;
+  $("r-atualizar").onclick = function () {
+    var b = this; b.disabled = true; $("r-status").textContent = "Buscando no Instagram…";
+    sb.auth.getSession().then(function (r) {
+      var tk = r.data && r.data.session && r.data.session.access_token;
+      return fetch(IGM_API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk }, body: JSON.stringify({ dias: 45 }) });
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      b.disabled = false;
+      if (j && j.ok) carregarReels(); else $("r-status").textContent = "Não deu: " + ((j && (j.erro || j.error)) || "erro desconhecido");
+    }).catch(function () { b.disabled = false; $("r-status").textContent = "Não consegui falar com o servidor."; });
+  };
 
   /* =================== DEVOCIONAL =================== */
   /* Visitas e cliques vêm deste banco (eventos com pagina='devocional'); vendas, assinantes e uso do app
