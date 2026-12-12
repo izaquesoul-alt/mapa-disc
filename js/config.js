@@ -5,6 +5,6 @@ window.SITE_CFG = {
   funilApi: "https://xklbfpmpfpqwrnnbcgyk.supabase.co/functions/v1/funil",
   funil: "mapa-disc",
   // Pixel da Meta (conjunto de dados). Vazio = Pixel desligado e sem aviso de cookies.
-  metaPixelId: "",
+  metaPixelId: "4637364843185828",
   privacidadeUrl: "/privacidade.html"
 };
