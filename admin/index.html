@@ -43,6 +43,7 @@
       <button role="tab" data-aba="painel" class="on">Painel</button>
       <button role="tab" data-aba="leads">Leads</button>
       <button role="tab" data-aba="reels">Reels</button>
+      <button role="tab" data-aba="whatsapp">WhatsApp</button>
       <button role="tab" data-aba="devocional">Devocional</button>
       <button role="tab" data-aba="paginas">Páginas</button>
       <button role="tab" data-aba="config">Configurações</button>
@@ -178,6 +179,23 @@
     <p class="nota">MAPA = pessoas que comentaram a palavra-chave no post · Links = receberam o link no direct · Leads e Compras = cadastros e compras que vieram desse post. Atualiza sozinho 4 vezes por dia.</p>
   </section>
 
+  <!-- WHATSAPP (API oficial) -->
+  <section class="aba" id="aba-whatsapp" hidden>
+    <div class="filtros">
+      <select id="w-periodo"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
+      <button class="bt" id="w-atualizar" type="button">Atualizar</button>
+      <span class="atualizado" id="w-status"></span>
+    </div>
+    <p class="nota" id="w-aviso" hidden></p>
+    <div class="kpis" id="w-kpis"></div>
+    <div class="grade"><article class="cartao larg"><header><h2>Do pedido à compra</h2><p>Quem escreveu a palavra-chave no número (21) 98637-9967 até virar cadastro e compra.</p></header><div id="w-funil"></div></article></div>
+    <div class="tabela-wrap"><table class="tabela" id="w-tabela">
+      <thead><tr><th>Contato</th><th>Última mensagem</th><th>Pediu</th><th>Link</th><th>Abriu</th><th>Cadastro</th><th>Compra</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="nota">Pediu = escreveu a palavra-chave (MAPA) · Link = recebeu a resposta automática · Abriu = tocou no link · Cadastro e Compra = no Mapa, vindos desse link. Atualiza na hora em que a mensagem chega.</p>
+  </section>
+
   <!-- PÁGINAS -->
   <section class="aba" id="aba-paginas" hidden>
     <div class="editor-topo">
@@ -248,6 +266,6 @@
 <script src="../js/config.js?v=19"></script>
 <script src="../js/secoes.js?v=16"></script>
 <script src="../js/conteudo.js?v=16"></script>
-<script src="admin.js?v=7"></script>
+<script src="admin.js?v=8"></script>
 </body>
 </html>

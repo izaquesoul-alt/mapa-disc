@@ -120,6 +120,7 @@
     [].forEach.call(document.querySelectorAll("[data-aba]"), function (b) { b.classList.toggle("on", b.getAttribute("data-aba") === a); });
     ["painel", "leads", "reels", "devocional", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
     if (a === "reels") carregarReels();
+    if (a === "whatsapp") carregarWhatsapp();
     if (a === "painel") carregarPainel();
     if (a === "leads") carregarLeads();
     if (a === "devocional") carregarDevocional();
@@ -176,6 +177,44 @@
       if (j && j.ok) carregarReels(); else $("r-status").textContent = "Não deu: " + ((j && (j.erro || j.error)) || "erro desconhecido");
     }).catch(function () { b.disabled = false; $("r-status").textContent = "Não consegui falar com o servidor."; });
   };
+
+  /* =================== WHATSAPP (API oficial) =================== */
+  /* Conversas do número da API (função whatsapp → wa_contatos/wa_mensagens) cruzadas com o funil (admin_whatsapp). */
+  function carregarWhatsapp() {
+    var dias = +$("w-periodo").value || 30;
+    $("w-status").textContent = "Carregando…";
+    sb.rpc("admin_whatsapp", { p_dias: dias }).then(function (r) {
+      if (r.error) { $("w-status").textContent = "Não deu para carregar: " + r.error.message; return; }
+      var d = r.data || {}, k = d.kpis || {}, cs = d.contatos || [];
+      $("w-status").textContent = d.ultimo_webhook ? "Última mensagem recebida " + dataHora(d.ultimo_webhook) : "Nenhuma mensagem recebida ainda";
+      var av = $("w-aviso"), erro = null;
+      try { erro = d.ultimo_erro ? JSON.parse(d.ultimo_erro) : null; } catch (e) { erro = null; }
+      av.hidden = !erro;
+      if (erro) av.textContent = "Atenção: a última resposta automática falhou (" + dataHora(erro.quando) + "): " + erro.erro;
+      var t = [
+        ["Conversas", fmt.format(k.conversas || 0), fmt.format(k.novos || 0) + " pessoas novas"],
+        ["Pediram o MAPA", fmt.format(k.pediram || 0), fmt.format(k.links || 0) + " receberam o link"],
+        ["Abriram o link", fmt.format(k.clicaram || 0), k.links ? pctTxt(pct(k.clicaram || 0, k.links)) + " de quem recebeu" : "–"],
+        ["Cadastros", fmt.format(k.cadastros || 0), k.clicaram ? pctTxt(pct(k.cadastros || 0, k.clicaram)) + " de quem abriu" : "–"],
+        ["Compras", fmt.format(k.compras || 0), k.cadastros ? pctTxt(pct(k.compras || 0, k.cadastros)) + " de quem se cadastrou" : "–"],
+        ["Mensagens", fmt.format(k.msgs_recebidas || 0), fmt.format(k.msgs_enviadas || 0) + " enviadas pelo sistema"]
+      ];
+      $("w-kpis").innerHTML = t.map(function (x) { return '<div class="kpi"><div class="r">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + esc(x[2]) + "</div></div>"; }).join("");
+      $("w-funil").innerHTML = dvBarras([
+        { nome: "Pediram o MAPA", n: k.pediram || 0 }, { nome: "Receberam o link", n: k.links || 0 },
+        { nome: "Abriram o link", n: k.clicaram || 0 }, { nome: "Fizeram o cadastro", n: k.cadastros || 0 }, { nome: "Compraram", n: k.compras || 0 }
+      ]);
+      var ok = function (v) { return v ? "✓ " + dataHora(v) : '<span class="nota">–</span>'; };
+      $("w-tabela").querySelector("tbody").innerHTML = cs.length ? cs.map(function (c) {
+        return "<tr><td><b>" + esc(c.nome || "Sem nome") + "</b><br>" + zap("+" + c.wa_id) + "</td>" +
+          "<td>" + esc(c.ultima_msg || "") + '<br><span class="nota">' + dataHora(c.ultima) + " · " + fmt.format(c.msgs || 0) + " msg</span></td>" +
+          "<td>" + (c.palavra ? esc(c.palavra) : '<span class="nota">–</span>') + "</td><td>" + ok(c.link_em) + "</td><td>" + ok(c.clicou_em) + "</td>" +
+          "<td>" + (c.lead_id ? "✓" : '<span class="nota">–</span>') + "</td><td>" + ok(c.comprou_em) + "</td></tr>";
+      }).join("") : '<tr><td colspan="7" class="vazio">Ninguém escreveu para o número neste período.</td></tr>';
+    });
+  }
+  $("w-periodo").onchange = carregarWhatsapp;
+  $("w-atualizar").onclick = carregarWhatsapp;
 
   /* =================== DEVOCIONAL =================== */
   /* Visitas e cliques vêm deste banco (eventos com pagina='devocional'); vendas, assinantes e uso do app
