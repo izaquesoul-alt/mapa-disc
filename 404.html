@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta property="og:url" content="https://terradoproposito.com.br/">
+<meta property="og:type" content="website">
 <title>Mapa VP · Terra do Propósito</title>
 <meta property="og:title" content="Mapa VP · Terra do Propósito">
 <meta property="og:description" content="Leva poucos minutos e mostra como você funciona no dia a dia.">
 <meta property="og:image" content="https://terradoproposito.com.br/og-vp.jpg">
 <script>
-  // Links curtos: /w/<código> (WhatsApp) → página do Mapa com o rastreio de origem.
+  // Links curtos: /w/?<código> (página real, mostra a prévia no WhatsApp) e /w/<código> (via 404) → página do Mapa com o rastreio de origem.
   (function () {
-    var m = location.pathname.match(/^\/w\/([a-z0-9]{4,12})\/?$/i);
+    var m = location.pathname.match(/^\/w\/([a-z0-9]{4,12})\/?$/i) || location.search.match(/^\?(?:c=)?([a-z0-9]{4,12})$/i);
     if (!m) return;
     var q = "utm_source=whatsapp&utm_medium=palavra-chave&utm_campaign=mapa&utm_content=" + encodeURIComponent(m[1].toLowerCase());
     location.replace("/?" + q);
