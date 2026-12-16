@@ -44,6 +44,7 @@
       <button role="tab" data-aba="leads">Leads</button>
       <button role="tab" data-aba="reels">Reels</button>
       <button role="tab" data-aba="whatsapp">WhatsApp</button>
+      <button role="tab" data-aba="shorts">Shorts</button>
       <button role="tab" data-aba="devocional">Devocional</button>
       <button role="tab" data-aba="paginas">Páginas</button>
       <button role="tab" data-aba="config">Configurações</button>
@@ -196,6 +197,23 @@
     <p class="nota">Pediu = escreveu a palavra-chave (MAPA) · Link = recebeu a resposta automática · Abriu = tocou no link · Cadastro e Compra = no Mapa, vindos desse link. Atualiza na hora em que a mensagem chega.</p>
   </section>
 
+  <!-- SHORTS (YouTube) -->
+  <section class="aba" id="aba-shorts" hidden>
+    <div class="filtros">
+      <select id="y-periodo"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="45" selected>Últimos 45 dias</option><option value="90">Últimos 90 dias</option></select>
+      <label class="nota"><input type="checkbox" id="y-so-shorts" checked> só Shorts</label>
+      <button class="bt" id="y-atualizar" type="button">Atualizar agora</button>
+      <span class="atualizado" id="y-status"></span>
+    </div>
+    <p class="nota" id="y-aviso" hidden></p>
+    <div class="kpis" id="y-kpis"></div>
+    <div class="tabela-wrap"><table class="tabela" id="y-tabela">
+      <thead><tr><th>Publicado</th><th>Vídeo</th><th class="num">Duração</th><th class="num">Views</th><th class="num">Assistido (média)</th><th class="num">% assistido</th><th class="num">Curtidas</th><th class="num">Coment.</th><th class="num">Inscritos</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="nota">% assistido = quanto do vídeo as pessoas veem, em média (acima de 100% = assistiram mais de uma vez). Inscritos = ganhos por aquele vídeo. Atualiza sozinho 4 vezes por dia.</p>
+  </section>
+
   <!-- PÁGINAS -->
   <section class="aba" id="aba-paginas" hidden>
     <div class="editor-topo">
@@ -266,6 +284,6 @@
 <script src="../js/config.js?v=19"></script>
 <script src="../js/secoes.js?v=16"></script>
 <script src="../js/conteudo.js?v=16"></script>
-<script src="admin.js?v=8"></script>
+<script src="admin.js?v=9"></script>
 </body>
 </html>

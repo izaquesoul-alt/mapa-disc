@@ -121,6 +121,7 @@
     ["painel", "leads", "reels", "devocional", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
     if (a === "reels") carregarReels();
     if (a === "whatsapp") carregarWhatsapp();
+    if (a === "shorts") carregarShorts();
     if (a === "painel") carregarPainel();
     if (a === "leads") carregarLeads();
     if (a === "devocional") carregarDevocional();
@@ -215,6 +216,56 @@
   }
   $("w-periodo").onchange = carregarWhatsapp;
   $("w-atualizar").onclick = carregarWhatsapp;
+
+  /* =================== SHORTS (YouTube) =================== */
+  /* Vídeos do canal (função youtube → yt_videos, com retenção do YouTube Analytics) via admin_shorts. */
+  var YT_API = CFG.supabaseUrl + "/functions/v1/youtube";
+  function tempo(s) { s = Math.round(+s || 0); return s >= 60 ? Math.floor(s / 60) + "min" + String(s % 60).padStart(2, "0") : s + "s"; }
+  function carregarShorts() {
+    var dias = +$("y-periodo").value || 45, so = $("y-so-shorts").checked;
+    $("y-status").textContent = "Carregando…";
+    sb.rpc("admin_shorts", { p_dias: dias }).then(function (r) {
+      if (r.error) { $("y-status").textContent = "Não deu para carregar: " + r.error.message; return; }
+      var d = r.data || {}, info = null;
+      try { info = d.atualizado ? JSON.parse(d.atualizado) : null; } catch (e) { info = null; }
+      $("y-status").textContent = (d.canal ? d.canal + " · " : "") + (info && info.quando ? "atualizado " + dataHora(info.quando) : "ainda sem dados");
+      var av = $("y-aviso"), msg = !d.conectado ? "O canal ainda não foi conectado. Peça o link de autorização do YouTube." : info && info.ok === false ? "A última atualização falhou: " + info.erro : info && info.analytics === false ? "Retenção indisponível: " + (info.erro_analytics || "sem permissão de estatísticas") : "";
+      av.hidden = !msg; av.textContent = msg;
+      var vs = (d.videos || []).filter(function (v) { return !so || v.eh_short; });
+      var soma = function (k) { return vs.reduce(function (a, v) { return a + (+v[k] || 0); }, 0); };
+      var comRet = vs.filter(function (v) { return v.media_s != null; });
+      var mediaS = comRet.length ? comRet.reduce(function (a, v) { return a + (+v.media_s || 0); }, 0) / comRet.length : null;
+      var mediaPct = comRet.length ? comRet.reduce(function (a, v) { return a + (+v.media_pct || 0); }, 0) / comRet.length : null;
+      var melhor = vs.slice().sort(function (a, b) { return (b.views || 0) - (a.views || 0); })[0];
+      var ins = d.inscritos || [], ult = ins.length ? ins[ins.length - 1].n : null, pri = ins.length ? ins[0].n : null;
+      var t = [
+        [so ? "Shorts no período" : "Vídeos no período", fmt.format(vs.length), fmt.format(soma("views")) + " views no total"],
+        ["Views por vídeo", vs.length ? fmt.format(Math.round(soma("views") / vs.length)) : "–", melhor ? "melhor: " + fmt.format(melhor.views) : "–"],
+        ["Assistido em média", mediaS != null ? tempo(mediaS) : "–", mediaPct != null ? pctTxt(mediaPct) + " do vídeo" : "retenção ainda não disponível"],
+        ["Inscritos ganhos", fmt.format(soma("inscritos")), ult != null ? fmt.format(ult) + " no canal" + (pri != null && ins.length > 1 ? " (" + (ult - pri >= 0 ? "+" : "") + fmt.format(ult - pri) + ")" : "") : "–"],
+        ["Leads do YouTube", fmt.format(d.leads || 0), "cadastros com origem YouTube"]
+      ];
+      $("y-kpis").innerHTML = t.map(function (x) { return '<div class="kpi"><div class="r">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + esc(x[2]) + "</div></div>"; }).join("");
+      var n = function (v) { return v == null ? '<span class="nota">–</span>' : fmt.format(v); };
+      $("y-tabela").querySelector("tbody").innerHTML = vs.length ? vs.map(function (v) {
+        return "<tr><td>" + dataHora(v.publicado_em) + '</td><td><a href="https://youtube.com/shorts/' + esc(v.id) + '" target="_blank" rel="noopener">' + esc((v.titulo || "").slice(0, 70)) + "</a></td>" +
+          '<td class="num">' + tempo(v.duracao_s) + '</td><td class="num">' + n(v.views) + '</td><td class="num">' + (v.media_s != null ? tempo(v.media_s) : '<span class="nota">–</span>') +
+          '</td><td class="num">' + (v.media_pct != null ? pctTxt(+v.media_pct) : '<span class="nota">–</span>') + '</td><td class="num">' + n(v.curtidas) + '</td><td class="num">' + n(v.comentarios) + '</td><td class="num">' + n(v.inscritos) + "</td></tr>";
+      }).join("") : '<tr><td colspan="9" class="vazio">Nenhum vídeo neste período.</td></tr>';
+    });
+  }
+  $("y-periodo").onchange = carregarShorts;
+  $("y-so-shorts").onchange = carregarShorts;
+  $("y-atualizar").onclick = function () {
+    var b = this; b.disabled = true; $("y-status").textContent = "Buscando no YouTube…";
+    sb.auth.getSession().then(function (r) {
+      var tk = r.data && r.data.session && r.data.session.access_token;
+      return fetch(YT_API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk }, body: "{}" });
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      b.disabled = false;
+      if (j && j.ok) carregarShorts(); else $("y-status").textContent = "Não deu: " + ((j && (j.erro || j.error)) || "erro desconhecido");
+    }).catch(function () { b.disabled = false; $("y-status").textContent = "Não consegui falar com o servidor."; });
+  };
 
   /* =================== DEVOCIONAL =================== */
   /* Visitas e cliques vêm deste banco (eventos com pagina='devocional'); vendas, assinantes e uso do app
