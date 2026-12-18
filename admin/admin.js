@@ -118,13 +118,14 @@
     abertas.atual = a;
     history.replaceState(null, "", "#" + a);
     [].forEach.call(document.querySelectorAll("[data-aba]"), function (b) { b.classList.toggle("on", b.getAttribute("data-aba") === a); });
-    ["painel", "leads", "reels", "devocional", "paginas", "config"].forEach(function (x) { $("aba-" + x).hidden = x !== a; });
+    ["painel", "leads", "reels", "whatsapp", "shorts", "devocional", "parceiros", "paginas", "config"].forEach(function (x) { if ($("aba-" + x)) $("aba-" + x).hidden = x !== a; });
     if (a === "reels") carregarReels();
     if (a === "whatsapp") carregarWhatsapp();
     if (a === "shorts") carregarShorts();
     if (a === "painel") carregarPainel();
     if (a === "leads") carregarLeads();
     if (a === "devocional") carregarDevocional();
+    if (a === "parceiros") carregarParceiros();
     if (a === "paginas" && !abertas.paginas) { abertas.paginas = 1; iniciarEditor(); }
     if (a === "config") montarConfig();
   }
@@ -1015,4 +1016,117 @@
   });
 
   iniciar();
+
+  /* =================== PARCEIROS DO PROPÓSITO =================== */
+  /* Inscrições, decisão manual e dados da Cakto. Tudo pela função dv-parceiros (banco do Devocional),
+     que confere o login deste painel. Comissão e pagamento: só na Cakto (aqui só o que a Cakto informou). */
+  var PC_API = "https://lrmagkeylspfjkbqdjcb.supabase.co/functions/v1/dv-parceiros";
+  var PC = { lista: [], aberto: null };
+  var PC_EST = { recebida: "Recebida", em_analise: "Em análise", aprovado: "Aprovado", recusado: "Recusado", cakto_pendente: "Cakto pendente", cakto_concluido: "Cakto concluído", ativo: "Ativo", suspenso: "Suspenso" };
+  var PC_PERFIL = { criador: "Criador(a) de conteúdo", pastor: "Pastor(a) / ministério", lider_celula: "Líder de célula / grupo", professor: "Professor(a) / mentor(a)", desenvolvimento: "Desenvolvimento humano", empreendedor: "Empreendedor(a)", outro: "Outro" };
+  var PC_ACAO = { inscricao: "Inscrição", inscricao_atualizada: "Inscrição atualizada", status: "Situação", observacao: "Observação", complemento_pedido: "Complemento pedido", dados_cakto: "Dados da Cakto", link_informado: "Link informado pelo parceiro", acesso_reenviado: "Acesso reenviado" };
+  var PC_CONS = { maioridade: "Maior de 18 anos", regulamento: "Regulamento", privacidade: "Privacidade", whatsapp_mensagens: "Mensagens no WhatsApp", grupo_whatsapp: "Grupo no WhatsApp" };
+  function pcApi(corpo) {
+    return sb.auth.getSession().then(function (s) {
+      var tok = s.data && s.data.session && s.data.session.access_token;
+      return fetch(PC_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(corpo) });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("erro " + r.status)); return j; }); });
+  }
+  function pcEstado(s) { return '<span class="pc-est pc-' + esc(s) + '">' + esc(PC_EST[s] || s) + "</span>"; }
+  function carregarParceiros() {
+    $("pc-atualizado").textContent = "Carregando…";
+    pcApi({ acao: "listar" }).then(function (r) {
+      PC.lista = r.parceiros || [];
+      var c = r.config || {};
+      $("pc-convite").value = c.convite_cakto || ""; $("pc-grupo").value = c.grupo || ""; $("pc-zap").value = c.whatsapp || "";
+      $("pc-cfg-info").textContent = "Regulamento em vigor: " + (c.regulamento || "–");
+      var n = function (f) { return PC.lista.filter(f).length; };
+      var ativos = n(function (x) { return ["aprovado", "cakto_pendente", "cakto_concluido", "ativo"].indexOf(x.status) >= 0; });
+      var kp = [
+        ["Inscrições", PC.lista.length, "desde a abertura"],
+        ["Para analisar", n(function (x) { return x.status === "recebida" || x.status === "em_analise"; }), "recebidas ou em análise"],
+        ["Aprovados", ativos + " / 20", "vagas da primeira turma"],
+        ["Vendas atribuídas", PC.lista.reduce(function (a, x) { return a + (x.vendas || 0); }, 0), (r.vendas_sem_parceiro ? r.vendas_sem_parceiro + " de afiliado sem cadastro" : "informadas pela Cakto")]
+      ];
+      $("pc-kpis").innerHTML = kp.map(function (k) { return '<div class="kpi"><div class="r">' + k[0] + '</div><div class="v">' + esc(String(k[1])) + '</div><div class="d">' + esc(k[2]) + "</div></div>"; }).join("");
+      desenharListaPc();
+      $("pc-atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      if (PC.aberto) abrirParceiro(PC.aberto);
+    }).catch(function (e) { $("pc-atualizado").textContent = "Erro: " + e.message; });
+  }
+  function desenharListaPc() {
+    var f = $("pc-filtro").value, q = $("pc-busca").value.trim().toLowerCase();
+    var l = PC.lista.filter(function (x) { return (!f || x.status === f) && (!q || [x.nome, x.email, x.cidade, x.rede].join(" ").toLowerCase().indexOf(q) >= 0); });
+    $("pc-lista").innerHTML = l.length ? '<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Inscrito em</th><th>Nome</th><th>Perfil</th><th>Cidade</th><th>Alcance</th><th>Situação</th><th class="num">Vendas</th></tr></thead><tbody>' +
+      l.map(function (x) {
+        return '<tr data-pc="' + esc(x.id) + '"><td>' + dataHora(x.criado_em) + "</td><td><b>" + esc(x.nome) + "</b><small>" + esc(x.email) + "</small></td><td>" + esc(PC_PERFIL[x.perfil] || x.perfil) +
+          "</td><td>" + esc((x.cidade || "") + (x.estado ? "/" + x.estado : "")) + "</td><td>" + esc(x.alcance || "–") + "</td><td>" + pcEstado(x.status) + '</td><td class="num">' + (x.vendas || 0) + "</td></tr>";
+      }).join("") + "</tbody></table></div>" : '<p class="vazio">' + (PC.lista.length ? "Nenhuma inscrição com esse filtro." : "Nenhuma inscrição ainda. Elas aparecem aqui assim que alguém se inscrever pela página.") + "</p>";
+    Array.prototype.forEach.call($("pc-lista").querySelectorAll("[data-pc]"), function (tr) { tr.onclick = function () { abrirParceiro(tr.getAttribute("data-pc"), true); }; });
+  }
+  function abrirParceiro(id, rolar) {
+    PC.aberto = id; var el = $("pc-detalhe"); el.hidden = false; el.innerHTML = '<p class="vazio">Carregando…</p>';
+    if (rolar) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    pcApi({ acao: "detalhe", id: id }).then(function (r) {
+      var p = r.parceiro, rs = r.resumo || {};
+      var campo = function (t, v) { return v ? '<div class="pc-campo"><span>' + t + "</span><p>" + esc(v) + "</p></div>" : ""; };
+      var cons = {}; (r.consentimentos || []).forEach(function (c) { if (!(c.tipo in cons)) cons[c.tipo] = c; });
+      var botoes = {
+        recebida: [["em_analise", "Colocar em análise"], ["aprovado", "Aprovar"], ["recusado", "Recusar"]],
+        em_analise: [["aprovado", "Aprovar"], ["recusado", "Recusar"]],
+        aprovado: [["cakto_pendente", "Marcar: Cakto pendente"], ["suspenso", "Suspender"]],
+        cakto_pendente: [["cakto_concluido", "Marcar: Cakto concluído"], ["suspenso", "Suspender"]],
+        cakto_concluido: [["ativo", "Ativar"], ["suspenso", "Suspender"]],
+        ativo: [["suspenso", "Suspender"]],
+        recusado: [["em_analise", "Reabrir análise"]],
+        suspenso: [["ativo", "Reativar"]]
+      }[p.status] || [];
+      el.innerHTML = '<header class="pc-topo"><div><h2>' + esc(p.nome) + " " + pcEstado(p.status) + "</h2><p>" + esc(p.email) + " · " + zap(p.whatsapp) + " · " + esc([p.cidade, p.estado, p.pais].filter(Boolean).join(" / ")) +
+        '</p></div><button class="bt" id="pc-fechar">Fechar</button></header>' +
+        '<div class="pc-acoes">' + botoes.map(function (b) { return '<button class="bt' + (b[0] === "aprovado" || b[0] === "ativo" ? " bt-ouro" : b[0] === "recusado" || b[0] === "suspenso" ? " bt-perigo" : "") + '" data-st="' + b[0] + '">' + b[1] + "</button>"; }).join("") +
+        '<button class="bt" id="pc-compl">Pedir complemento</button>' + (["aprovado", "cakto_pendente", "cakto_concluido", "ativo"].indexOf(p.status) >= 0 ? '<button class="bt" id="pc-reenviar">Reenviar e-mail de acesso</button>' : "") + "</div>" +
+        '<div class="grade pc-grade"><div>' +
+        '<h3 class="mini-tit">Inscrição</h3>' + campo("Perfil", (PC_PERFIL[p.perfil] || p.perfil) + (p.perfil_outro ? " · " + p.perfil_outro : "")) + campo("Rede principal", p.rede) + campo("Público", p.publico) + campo("Alcance", p.alcance) +
+        campo("Por que quer ser parceiro(a)", p.motivo) + campo("Como pretende divulgar", p.como_divulgar) + campo("Canais", (p.canais || []).join(", ")) +
+        (p.complemento_pedido ? campo("Complemento pedido", p.complemento_pedido) : "") + (p.motivo_decisao ? campo("Motivo da última decisão", p.motivo_decisao) : "") +
+        '</div><div><h3 class="mini-tit">Cakto</h3><div class="pc-form">' +
+        '<label>E-mail da conta na Cakto<input type="email" id="pc-ecakto" value="' + esc(p.email_cakto || "") + '" placeholder="' + esc(p.email) + '"></label>' +
+        '<label>Link de afiliado<input type="url" id="pc-link" value="' + esc(p.link_afiliado || "") + '" placeholder="https://pay.cakto.com.br/..."></label>' +
+        '<div><button class="bt" id="pc-salvar-cakto">Salvar dados da Cakto</button>' + (p.link_afiliado ? ' <a href="' + esc(p.link_afiliado) + '" target="_blank" rel="noopener">testar link</a>' : "") + "</div></div>" +
+        '<p class="nota">Vendas: ' + (rs.vendas || 0) + " · reembolsos/chargebacks: " + (rs.estornos || 0) + " · comissão informada pela Cakto: " + brl.format(rs.comissao_informada || 0) + ". O valor oficial é o da Cakto.</p>" +
+        '<h3 class="mini-tit">Consentimentos (regulamento ' + esc(p.versao_regulamento || "–") + ")</h3><ul class=\"pc-cons\">" +
+        Object.keys(PC_CONS).map(function (k) { var c = cons[k]; return "<li>" + (c && c.concedido ? "✓" : "–") + " " + PC_CONS[k] + (c ? " <small>" + dataHora(c.em) + (c.origem === "revogacao" ? " · revogado" : "") + "</small>" : "") + "</li>"; }).join("") + "</ul>" +
+        '<h3 class="mini-tit">Observações internas</h3><pre class="pc-obs">' + esc(p.observacoes || "Nenhuma.") + '</pre><textarea id="pc-obs-txt" placeholder="Anotação só para a equipe"></textarea><button class="bt" id="pc-obs-bt">Adicionar observação</button>' +
+        "</div></div>" +
+        '<h3 class="mini-tit">Histórico</h3><div class="pc-hist">' + (r.historico || []).map(function (h) {
+          return "<div><small>" + dataHora(h.em) + " · " + esc(h.por || "") + "</small> " + esc(PC_ACAO[h.acao] || h.acao) + (h.de || h.para ? " " + esc(PC_EST[h.de] || h.de || "") + " → " + esc(PC_EST[h.para] || h.para || "") : "") + (h.detalhe && (h.detalhe.motivo || h.detalhe.texto) ? " · " + esc(h.detalhe.motivo || h.detalhe.texto) : "") + "</div>";
+        }).join("") + "</div>" +
+        '<p style="margin-top:18px"><button class="bt bt-perigo" id="pc-excluir">Excluir dados (pedido LGPD)</button></p>';
+      $("pc-fechar").onclick = function () { PC.aberto = null; el.hidden = true; };
+      Array.prototype.forEach.call(el.querySelectorAll("[data-st]"), function (b) {
+        b.onclick = function () {
+          var st = b.getAttribute("data-st"), dec = ["aprovado", "recusado", "suspenso"].indexOf(st) >= 0, motivo = "";
+          if (dec) { motivo = prompt((PC_EST[st]) + " · motivo (fica no histórico" + (st === "suspenso" ? " e vai no e-mail" : "") + "):", ""); if (motivo === null) return; }
+          var avisar = dec ? confirm("Enviar o e-mail de " + PC_EST[st].toLowerCase() + " para " + p.nome + "?") : false;
+          b.disabled = true;
+          pcApi({ acao: "status", id: id, status: st, motivo: motivo, avisar: avisar }).then(function (x) { toast("Situação: " + PC_EST[st] + (avisar ? (x.email ? " · e-mail enviado" : " · e-mail NÃO saiu") : "")); carregarParceiros(); })
+            .catch(function (e) { alert(e.message); b.disabled = false; });
+        };
+      });
+      $("pc-compl").onclick = function () { var t = prompt("O que falta? (vai por e-mail para a pessoa, e a inscrição volta para Em análise)"); if (!t) return; pcApi({ acao: "complemento", id: id, texto: t }).then(function (x) { toast(x.email ? "Pedido enviado por e-mail" : "Salvo, mas o e-mail não saiu"); carregarParceiros(); }).catch(function (e) { alert(e.message); }); };
+      if ($("pc-reenviar")) $("pc-reenviar").onclick = function () { pcApi({ acao: "reenviar_acesso", id: id }).then(function (x) { toast(x.ok ? "E-mail de acesso reenviado" : "O e-mail não saiu"); }).catch(function (e) { alert(e.message); }); };
+      $("pc-salvar-cakto").onclick = function () { pcApi({ acao: "cakto", id: id, email_cakto: $("pc-ecakto").value, link_afiliado: $("pc-link").value }).then(function () { toast("Dados da Cakto salvos"); carregarParceiros(); }).catch(function (e) { alert(e.message); }); };
+      $("pc-obs-bt").onclick = function () { var t = $("pc-obs-txt").value.trim(); if (!t) return; pcApi({ acao: "observacao", id: id, texto: t }).then(function () { toast("Observação salva"); abrirParceiro(id); }).catch(function (e) { alert(e.message); }); };
+      $("pc-excluir").onclick = function () {
+        if (prompt("Isso apaga a inscrição, os consentimentos e o histórico de " + p.nome + " (as vendas ficam sem nome). Não dá para desfazer. Digite EXCLUIR para confirmar:") !== "EXCLUIR") return;
+        pcApi({ acao: "excluir", id: id, confirmar: true }).then(function () { toast("Dados excluídos"); PC.aberto = null; el.hidden = true; carregarParceiros(); }).catch(function (e) { alert(e.message); });
+      };
+    }).catch(function (e) { el.innerHTML = '<p class="vazio">Erro: ' + esc(e.message) + "</p>"; });
+  }
+  $("pc-filtro").onchange = desenharListaPc;
+  $("pc-busca").oninput = desenharListaPc;
+  $("pc-salvar-cfg").onclick = function () {
+    pcApi({ acao: "config", convite_cakto: $("pc-convite").value, grupo: $("pc-grupo").value, whatsapp: $("pc-zap").value }).then(function () { toast("Configurações salvas"); }).catch(function (e) { alert(e.message); });
+  };
+
 })();

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Admin CT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="../fonts/Montserrat-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
 
@@ -46,6 +46,7 @@
       <button role="tab" data-aba="whatsapp">WhatsApp</button>
       <button role="tab" data-aba="shorts">Shorts</button>
       <button role="tab" data-aba="devocional">Devocional</button>
+      <button role="tab" data-aba="parceiros">Parceiros</button>
       <button role="tab" data-aba="paginas">Páginas</button>
       <button role="tab" data-aba="config">Configurações</button>
     </nav>
@@ -214,6 +215,29 @@
     <p class="nota">% assistido = quanto do vídeo as pessoas veem, em média (acima de 100% = assistiram mais de uma vez). Inscritos = ganhos por aquele vídeo. Atualiza sozinho 4 vezes por dia.</p>
   </section>
 
+  <!-- PARCEIROS DO PROPÓSITO -->
+  <section class="aba" id="aba-parceiros" hidden>
+    <div class="filtros">
+      <select id="pc-filtro"><option value="">Todas as situações</option><option value="recebida">Recebida</option><option value="em_analise">Em análise</option><option value="aprovado">Aprovado</option><option value="cakto_pendente">Cakto pendente</option><option value="cakto_concluido">Cakto concluído</option><option value="ativo">Ativo</option><option value="recusado">Recusado</option><option value="suspenso">Suspenso</option></select>
+      <input type="search" id="pc-busca" placeholder="Buscar por nome, e-mail ou cidade">
+      <span class="atualizado" id="pc-atualizado"></span>
+    </div>
+    <div class="kpis" id="pc-kpis"></div>
+    <div class="grade">
+      <article class="cartao larg"><header><h2>Inscrições</h2><p>Aprovação manual, 20 vagas na primeira turma. Toque numa linha para ver tudo e decidir. Comissões e pagamentos ficam na Cakto.</p></header><div id="pc-lista"></div></article>
+      <article class="cartao larg" id="pc-detalhe" hidden></article>
+      <article class="cartao larg"><header><h2>Configurações do programa</h2><p>Aparecem na Central do Parceiro. O grupo só é mostrado a quem aceitou participar dele.</p></header>
+        <div class="pc-form">
+          <label>Link de convite de afiliação da Cakto<input type="url" id="pc-convite" placeholder="https://app.cakto.com.br/..."></label>
+          <label>Link do grupo de parceiros no WhatsApp<input type="url" id="pc-grupo" placeholder="https://chat.whatsapp.com/..."></label>
+          <label>WhatsApp do suporte (só números, com DDI)<input type="text" id="pc-zap" inputmode="numeric" placeholder="5521969013920"></label>
+          <div><button class="bt bt-ouro" id="pc-salvar-cfg">Salvar configurações</button> <span class="nota" id="pc-cfg-info"></span></div>
+        </div>
+        <p class="nota">Página pública: <a href="https://devocional.terradoproposito.com.br/parceiros-do-proposito/" target="_blank" rel="noopener">/parceiros-do-proposito</a> · Central: <a href="https://devocional.terradoproposito.com.br/parceiro/" target="_blank" rel="noopener">/parceiro</a></p>
+      </article>
+    </div>
+  </section>
+
   <!-- PÁGINAS -->
   <section class="aba" id="aba-paginas" hidden>
     <div class="editor-topo">
@@ -284,6 +308,6 @@
 <script src="../js/config.js?v=19"></script>
 <script src="../js/secoes.js?v=16"></script>
 <script src="../js/conteudo.js?v=16"></script>
-<script src="admin.js?v=9"></script>
+<script src="admin.js?v=10"></script>
 </body>
 </html>

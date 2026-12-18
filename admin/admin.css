@@ -207,3 +207,20 @@ textarea { min-height: 80px; resize: vertical; }
 .hist-lista li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 10px; font-size: 13px; }
 .btn-mini { font: 600 11.5px inherit; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
 .btn-mini:disabled { opacity: .5; }
+
+/* Parceiros do Propósito */
+.pc-est { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--sup2); border: 1px solid var(--linha2); white-space: nowrap; vertical-align: middle; }
+.pc-recebida, .pc-em_analise { color: var(--alerta); border-color: rgba(232,160,74,.4); }
+.pc-aprovado, .pc-cakto_pendente, .pc-cakto_concluido { color: var(--ouro2); border-color: rgba(201,164,92,.45); }
+.pc-ativo { color: var(--verde); border-color: rgba(47,179,138,.45); }
+.pc-recusado, .pc-suspenso { color: var(--erro); border-color: rgba(224,134,111,.4); }
+.pc-topo { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pc-topo h2 { font-size: 18px !important; }
+.pc-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.pc-form { display: grid; gap: 10px; }
+.pc-form label { display: grid; gap: 5px; font-size: 12.5px; color: var(--txt2); font-weight: 600; }
+.pc-campo { margin-bottom: 10px; } .pc-campo span { font-size: 11.5px; color: var(--txt3); font-weight: 600; } .pc-campo p { margin: 2px 0 0; white-space: pre-wrap; }
+.pc-cons { list-style: none; padding: 0; margin: 0; font-size: 13px; } .pc-cons li { padding: 3px 0; } .pc-cons small { color: var(--txt3); }
+.pc-obs { white-space: pre-wrap; font: inherit; font-size: 12.5px; color: var(--txt2); background: var(--sup2); border-radius: 10px; padding: 10px; margin: 0 0 8px; }
+.pc-hist { font-size: 12.5px; display: grid; gap: 4px; } .pc-hist small { color: var(--txt3); }
+.pc-grade { margin-top: 8px; }
