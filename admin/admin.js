@@ -195,7 +195,8 @@
       if (erro) av.textContent = "Atenção: a última resposta automática falhou (" + dataHora(erro.quando) + "): " + erro.erro;
       var t = [
         ["Conversas", fmt.format(k.conversas || 0), fmt.format(k.novos || 0) + " pessoas novas"],
-        ["Pediram o MAPA", fmt.format(k.pediram || 0), fmt.format(k.links || 0) + " receberam o link"],
+        ["Pediram o link", fmt.format(k.pediram || 0), "Mapa " + fmt.format(k.pediram_mapa || 0) + " · Roda " + fmt.format(k.pediram_roda || 0) + " · " + fmt.format(k.links || 0) + " receberam"],
+        ["Vieram de anúncio", fmt.format(k.de_anuncio || 0), k.conversas ? pctTxt(pct(k.de_anuncio || 0, k.conversas)) + " das conversas" : "–"],
         ["Abriram o link", fmt.format(k.clicaram || 0), k.links ? pctTxt(pct(k.clicaram || 0, k.links)) + " de quem recebeu" : "–"],
         ["Cadastros", fmt.format(k.cadastros || 0), k.clicaram ? pctTxt(pct(k.cadastros || 0, k.clicaram)) + " de quem abriu" : "–"],
         ["Compras", fmt.format(k.compras || 0), k.cadastros ? pctTxt(pct(k.compras || 0, k.cadastros)) + " de quem se cadastrou" : "–"],
@@ -203,16 +204,27 @@
       ];
       $("w-kpis").innerHTML = t.map(function (x) { return '<div class="kpi"><div class="r">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + esc(x[2]) + "</div></div>"; }).join("");
       $("w-funil").innerHTML = dvBarras([
-        { nome: "Pediram o MAPA", n: k.pediram || 0 }, { nome: "Receberam o link", n: k.links || 0 },
+        { nome: "Pediram o link", n: k.pediram || 0 }, { nome: "Receberam o link", n: k.links || 0 },
         { nome: "Abriram o link", n: k.clicaram || 0 }, { nome: "Fizeram o cadastro", n: k.cadastros || 0 }, { nome: "Compraram", n: k.compras || 0 }
       ]);
+      var NOME_FUNIL = { mapa: "Mapa VP", roda: "Roda VP" };
+      var linhaFunil = function (x) {
+        return "<tr><td><b>" + esc(x.nome) + "</b>" + (x.produto ? '<br><span class="nota">' + esc(NOME_FUNIL[x.produto] || x.produto) + "</span>" : "") + "</td>" +
+          '<td class="num">' + fmt.format(x.conversas != null ? x.conversas : x.pediram || 0) + '</td><td class="num">' + fmt.format(x.links || 0) + '</td><td class="num">' + fmt.format(x.clicaram || 0) +
+          '</td><td class="num">' + fmt.format(x.cadastros || 0) + '</td><td class="num">' + fmt.format(x.compras || 0) + "</td></tr>";
+      };
+      var fs = (d.funis || []).map(function (x) { return { nome: NOME_FUNIL[x.funil] || x.funil, pediram: x.pediram, links: x.links, clicaram: x.clicaram, cadastros: x.cadastros, compras: x.compras }; });
+      $("w-funis").querySelector("tbody").innerHTML = fs.length ? fs.map(linhaFunil).join("") : '<tr><td colspan="6" class="vazio">Ninguém pediu link neste período.</td></tr>';
+      var an = d.anuncios || [];
+      $("w-anuncios").querySelector("tbody").innerHTML = an.length ? an.map(linhaFunil).join("") : '<tr><td colspan="6" class="vazio">Nenhuma conversa veio de anúncio neste período.</td></tr>';
       var ok = function (v) { return v ? "✓ " + dataHora(v) : '<span class="nota">–</span>'; };
       $("w-tabela").querySelector("tbody").innerHTML = cs.length ? cs.map(function (c) {
         return "<tr><td><b>" + esc(c.nome || "Sem nome") + "</b><br>" + zap("+" + c.wa_id) + "</td>" +
           "<td>" + esc(c.ultima_msg || "") + '<br><span class="nota">' + dataHora(c.ultima) + " · " + fmt.format(c.msgs || 0) + " msg</span></td>" +
-          "<td>" + (c.palavra ? esc(c.palavra) : '<span class="nota">–</span>') + "</td><td>" + ok(c.link_em) + "</td><td>" + ok(c.clicou_em) + "</td>" +
+          "<td>" + (c.funil ? esc(NOME_FUNIL[c.funil] || c.funil) + (c.palavra ? '<br><span class="nota">' + esc(c.palavra) + "</span>" : "") : '<span class="nota">–</span>') + "</td>" +
+          "<td>" + (c.anuncio ? esc(c.anuncio) : '<span class="nota">orgânico</span>') + "</td><td>" + ok(c.link_em) + "</td><td>" + ok(c.clicou_em) + "</td>" +
           "<td>" + (c.lead_id ? "✓" : '<span class="nota">–</span>') + "</td><td>" + ok(c.comprou_em) + "</td></tr>";
-      }).join("") : '<tr><td colspan="7" class="vazio">Ninguém escreveu para o número neste período.</td></tr>';
+      }).join("") : '<tr><td colspan="8" class="vazio">Ninguém escreveu para o número neste período.</td></tr>';
     });
   }
   $("w-periodo").onchange = carregarWhatsapp;
