@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>if(location.protocol==="http:"&&/terradoproposito\.com\.br$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meu Mapa VP · relatório completo</title>
 <meta name="robots" content="noindex, nofollow">
@@ -35,7 +36,7 @@
 </main>
 <script src="data.js?v=16"></script>
 <script src="valores.js?v=16"></script>
-<script src="result.js?v=21"></script>
+<script src="result.js?v=22"></script>
 <script>
 (function () {
   var MR = window.MapaResult, $ = function (i) { return document.getElementById(i); };
@@ -70,7 +71,7 @@
     if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) { err.textContent = "Confira o e-mail."; err.hidden = false; return; }
     if (tel.length < 10) { err.textContent = "Digite o celular com DDD."; err.hidden = false; return; }
     btn.disabled = true; btn.textContent = "Procurando…";
-    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "acesso", email: email, celular: tel }) })
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ action: "acesso", email: email, celular: tel }) })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (x) {
         if (x.j && x.j.id) return open(x.j.id);
