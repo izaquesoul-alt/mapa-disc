@@ -443,7 +443,7 @@
     valSending = true;
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
-    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: state.resultId, valores: vals, answers_valores: vs.answers }), signal: ctrl ? ctrl.signal : undefined })
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ id: state.resultId, valores: vals, answers_valores: vs.answers }), signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) { clearTimeout(timer); valSending = false; if (!res.ok) throw new Error("HTTP " + res.status); vs.posted = true; save(); track("valores_saved"); })
       .catch(function (e) { clearTimeout(timer); valSending = false; console.warn("[Mapa] valores não foram salvos:", e && e.message || e); });
   }
@@ -456,7 +456,7 @@
     var body = resultBody(r); body.consent = true; // gênero vai em utm.genero (sem migração na API)
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
-    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
       .then(function (j) {
         clearTimeout(timer); sending = false;
@@ -506,7 +506,7 @@
     var body = state.resultId ? { id: state.resultId } : resultBody(MR.compute(resultOpts));
     if (vals) { body.valores = vals; body.answers_valores = vs.answers; }
     body.action = "turma"; body.codigo = cod;
-    fetch(MR.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    fetch(MR.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         liberando = false;

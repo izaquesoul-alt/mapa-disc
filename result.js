@@ -654,7 +654,7 @@
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
     payload.action = "checkout"; payload.consent_buy = true;
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { clearTimeout(timer); return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         var j = x.j || {};

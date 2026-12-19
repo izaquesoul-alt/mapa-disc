@@ -209,7 +209,7 @@
     function conferirServidor(v) {
       if (!window.fetch || !F) return;
       emailServidor[v] = null;
-      fetch(F.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: "check", email: v }) })
+      fetch(F.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ t: "check", email: v }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (j && j.ok === false && j.sugestao) { emailServidor[v] = false; if (inEmail.value.trim().toLowerCase() === v) sugerirEmail(j.sugestao); return; }
@@ -249,7 +249,7 @@
       var v = valorCampo(k); if (!v || enviados[k] === v) return;
       enviados[k] = v;
       var pid = null; try { pid = localStorage.getItem("funil:parcial"); } catch (e) {}
-      fetch(F.API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      fetch(F.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({
         t: "parcial", campo: k, valor: v, pais: selPais.value, parcial_id: pid, funil: CFG.funil || "mapa-disc", pagina: "mapa",
         visitor_id: F.visitor(), session_id: F.session(), utm: F.utm(), dispositivo: F.device
       }), keepalive: true })
@@ -320,7 +320,7 @@
         url: location.href.split("#")[0].slice(0, 300)
       };
       var fim = function () { enviando = false; btn.disabled = false; btn.textContent = txt; };
-      fetch(F ? F.API : CFG.funilApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      fetch(F ? F.API : CFG.funilApi, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) })
         .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
         .then(function (x) {
           if (x.s === 422 && x.j && x.j.campos) {
@@ -345,10 +345,12 @@
           if (sw && cs && sw.checked !== cs.checked) { sw.checked = cs.checked; sw.dispatchEvent(new Event("change")); }
           fim(); terminar(nome);
         })
-        .catch(function () {
+        .catch(function (e) {
           fim();
           erroBox.hidden = false;
-          erroBox.textContent = "Não consegui salvar agora. Confira a sua internet e toque de novo.";
+          erroBox.textContent = e && e.message === "muitas tentativas"
+            ? "Muitos cadastros seguidos nesta mesma rede. Espere alguns minutos e toque de novo."
+            : "Não consegui salvar agora. Confira a sua internet e toque de novo.";
         });
     });
   }
