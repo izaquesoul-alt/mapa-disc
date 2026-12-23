@@ -136,9 +136,16 @@
   /* Posts dos últimos N dias (função ig-metricas → ig_midias) cruzados com o funil (admin_reels). */
   var IGM_API = CFG.supabaseUrl + "/functions/v1/ig-metricas";
   function carregarReels() {
-    var dias = +$("r-periodo").value || 45;
+    var dias = +$("r-periodo").value || 45, conta = $("r-conta").value;
+    var terra = conta !== "izaquetrindade_", cta = terra ? "RODA" : "MAPA";
+    $("r-th-palavra").textContent = cta;
+    $("r-legenda").textContent = (terra ? "RODA = pessoas que comentaram a palavra-chave e foram atendidas no direct" : "MAPA = pessoas que comentaram a palavra-chave no post") +
+      " · Links = receberam o link no direct · Leads e Compras = cadastros e compras que vieram desse post. Atualiza sozinho 4 vezes por dia.";
+    // limpa o perfil anterior para os números de um não aparecerem no outro
+    $("r-kpis").innerHTML = ""; $("r-tabela").querySelector("tbody").innerHTML = ""; $("r-aviso").hidden = true;
     $("r-status").textContent = "Carregando…";
-    sb.rpc("admin_reels", { p_dias: dias }).then(function (r) {
+    sb.rpc("admin_reels", { p_dias: dias, p_conta: conta }).then(function (r) {
+      if (conta !== $("r-conta").value) return;
       if (r.error) { $("r-status").textContent = "Não deu para carregar: " + r.error.message; return; }
       var d = r.data || {}, ms = d.midias || [];
       $("r-status").textContent = d.atualizado ? "Atualizado " + dataHora(d.atualizado) : "Ainda sem dados";
@@ -154,9 +161,9 @@
         ["Posts no período", fmt.format(ms.length), fmt.format(reels.length) + " Reels"],
         ["Seguidores", ult != null ? fmt.format(ult) : "–", pri != null && seg.length > 1 ? (ult - pri >= 0 ? "+" : "") + fmt.format(ult - pri) + " no período" : "histórico começa hoje"],
         ["Curtidas por Reels", reels.length ? fmt.format(Math.round(soma(reels, "curtidas") / reels.length)) : "–", "média do período"],
-        ["Posts que geraram MAPA", fmt.format(comCta), fmt.format(soma(ms, "comentaram_mapa")) + " pessoas comentaram · " + fmt.format(soma(ms, "links")) + " links"],
+        ["Posts que geraram " + cta, fmt.format(comCta), fmt.format(soma(ms, "comentaram_mapa")) + " pessoas comentaram · " + fmt.format(soma(ms, "links")) + " links"],
         ["Leads vindos de posts", fmt.format(soma(ms, "leads")), fmt.format(soma(ms, "compras")) + " compra(s)"],
-        ["Reels sem legenda", fmt.format(semLeg), semLeg ? "sem chamada para comentar MAPA" : "todos com legenda"]
+        ["Reels sem legenda", fmt.format(semLeg), semLeg ? "sem chamada para comentar " + cta : "todos com legenda"]
       ];
       $("r-kpis").innerHTML = t.map(function (x) { return '<div class="kpi"><div class="r">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + esc(x[2]) + "</div></div>"; }).join("");
       var n = function (v) { return v == null ? '<span class="nota">–</span>' : fmt.format(v); };
@@ -169,11 +176,12 @@
     });
   }
   $("r-periodo").onchange = carregarReels;
+  $("r-conta").onchange = carregarReels;
   $("r-atualizar").onclick = function () {
     var b = this; b.disabled = true; $("r-status").textContent = "Buscando no Instagram…";
     sb.auth.getSession().then(function (r) {
       var tk = r.data && r.data.session && r.data.session.access_token;
-      return fetch(IGM_API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk }, body: JSON.stringify({ dias: 45 }) });
+      return fetch(IGM_API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk }, body: JSON.stringify({ dias: 45, conta: $("r-conta").value }) });
     }).then(function (r) { return r.json(); }).then(function (j) {
       b.disabled = false;
       if (j && j.ok) carregarReels(); else $("r-status").textContent = "Não deu: " + ((j && (j.erro || j.error)) || "erro desconhecido");
