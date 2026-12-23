@@ -168,6 +168,7 @@
   <!-- REELS (Instagram) -->
   <section class="aba" id="aba-reels" hidden>
     <div class="filtros">
+      <select id="r-conta" aria-label="Perfil do Instagram"><option value="izaquetrindade_">@izaquetrindade_</option><option value="terradoproposito">@terradoproposito</option></select>
       <select id="r-periodo"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="45" selected>Últimos 45 dias</option></select>
       <button class="bt" id="r-atualizar" type="button">Atualizar agora</button>
       <span class="atualizado" id="r-status"></span>
@@ -175,10 +176,10 @@
     <p class="nota" id="r-aviso" hidden></p>
     <div class="kpis" id="r-kpis"></div>
     <div class="tabela-wrap"><table class="tabela" id="r-tabela">
-      <thead><tr><th>Publicado</th><th>Post</th><th class="num">Views</th><th class="num">Views 24h</th><th class="num">Alcance</th><th class="num">Curtidas</th><th class="num">Coment.</th><th class="num">Salvos</th><th class="num">Compart.</th><th class="num">MAPA</th><th class="num">Links</th><th class="num">Leads</th><th class="num">Compras</th></tr></thead>
+      <thead><tr><th>Publicado</th><th>Post</th><th class="num">Views</th><th class="num">Views 24h</th><th class="num">Alcance</th><th class="num">Curtidas</th><th class="num">Coment.</th><th class="num">Salvos</th><th class="num">Compart.</th><th class="num" id="r-th-palavra">MAPA</th><th class="num">Links</th><th class="num">Leads</th><th class="num">Compras</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <p class="nota">MAPA = pessoas que comentaram a palavra-chave no post · Links = receberam o link no direct · Leads e Compras = cadastros e compras que vieram desse post. Atualiza sozinho 4 vezes por dia.</p>
+    <p class="nota" id="r-legenda">MAPA = pessoas que comentaram a palavra-chave no post · Links = receberam o link no direct · Leads e Compras = cadastros e compras que vieram desse post. Atualiza sozinho 4 vezes por dia.</p>
   </section>
 
   <!-- WHATSAPP (API oficial) -->
@@ -308,6 +309,6 @@
 <script src="../js/config.js?v=19"></script>
 <script src="../js/secoes.js?v=16"></script>
 <script src="../js/conteudo.js?v=16"></script>
-<script src="admin.js?v=10"></script>
+<script src="admin.js?v=12"></script>
 </body>
 </html>
