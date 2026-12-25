@@ -17,7 +17,8 @@
 <div id="app"></div>
 <script src="data.js?v=16"></script>
 <script src="valores.js?v=16"></script>
-<script src="result.js?v=22"></script>
+<script src="result.js?v=23"></script>
+<script src="js/pdf.js?v=2"></script>
 <script>
 (function () {
   "use strict";
@@ -127,7 +128,7 @@
       });
       document.getElementById("tab-ans").innerHTML = answersHTML(x);
       document.getElementById("bk").onclick = function () { renderList(); window.scrollTo(0, 0); };
-      document.getElementById("pp").onclick = function () { window.print(); };
+      document.getElementById("pp").onclick = function () { if (window.MRpdf) window.MRpdf(document.getElementById("tab-res"), x.nome, this); else window.print(); };
       [].forEach.call(app.querySelectorAll("[data-tab]"), function (b) {
         b.onclick = function () {
           [].forEach.call(app.querySelectorAll("[data-tab]"), function (o) { o.classList.toggle("on", o === b); });
