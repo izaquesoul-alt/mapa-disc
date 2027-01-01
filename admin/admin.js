@@ -1053,7 +1053,7 @@
       var kp = [
         ["Inscrições", PC.lista.length, "desde a abertura"],
         ["Para analisar", n(function (x) { return x.status === "recebida" || x.status === "em_analise"; }), "recebidas ou em análise"],
-        ["Aprovados", ativos + " / 20", "vagas da primeira turma"],
+        ["Aprovados", ativos + " / 12", "vagas da primeira turma"],
         ["Vendas atribuídas", PC.lista.reduce(function (a, x) { return a + (x.vendas || 0); }, 0), (r.vendas_sem_parceiro ? r.vendas_sem_parceiro + " de afiliado sem cadastro" : "informadas pela Cakto")]
       ];
       $("pc-kpis").innerHTML = kp.map(function (k) { return '<div class="kpi"><div class="r">' + k[0] + '</div><div class="v">' + esc(String(k[1])) + '</div><div class="d">' + esc(k[2]) + "</div></div>"; }).join("");
